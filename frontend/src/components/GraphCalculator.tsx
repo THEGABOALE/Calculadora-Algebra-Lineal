@@ -68,8 +68,17 @@ export function GraphCalculator() {
             return;
         }
       
+        const apiKey = import.meta.env.VITE_DESMOS_API_KEY as string | undefined;
+        if (!apiKey) {
+            console.error(
+                'GraphCalculator: falta VITE_DESMOS_API_KEY. Definila en frontend/.env ' +
+                '(ver frontend/.env.example) para que cargue la calculadora de Desmos.'
+            );
+            return;
+        }
+
         const script = document.createElement('script');
-        script.src = 'https://www.desmos.com/api/v1.9/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6';
+        script.src = `https://www.desmos.com/api/v1.9/calculator.js?apiKey=${apiKey}`;
         script.async = true;
         script.dataset.desmos = 'true';
       
