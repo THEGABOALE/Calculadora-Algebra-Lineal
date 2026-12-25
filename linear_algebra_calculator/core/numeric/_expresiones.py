@@ -30,9 +30,9 @@ FUNCIONES_SOPORTADAS: Tuple[str, ...] = (
     "sin", "cos", "tan", "exp", "log", "log10", "sqrt", "abs", "pi", "e",
 )
 
-# Unidad en la que se leen los argumentos de sin, cos y tan. Son las únicas
-# trigonométricas soportadas: no hay inversas (asin, ...), así que ningún
-# resultado se devuelve como ángulo y el modo sólo afecta a los argumentos.
+# Unidad de los ángulos. En "deg", las trigonométricas (sin, cos, tan, sec,
+# csc, cot) reciben el argumento en grados y las inversas (asin, acos, atan,
+# asec, acsc, acot) devuelven el ángulo en grados; ver _diccionario_local.
 MODOS_ANGULARES: Tuple[str, ...] = ("rad", "deg")
 
 
@@ -58,27 +58,44 @@ def normalizar(f_str: str) -> str:
 def _diccionario_local(modo_angular: str = "rad") -> Dict[str, Any]:
     """Mapea los nombres soportados a sus equivalentes de sympy.
 
-    Con modo_angular="deg", `sin`, `cos` y `tan` reciben el argumento en
-    grados: el parser construye sin(pi*arg/180) en el momento de leer la
-    llamada, sobre el árbol de sympy y no sobre el texto, así que sólo cambian
-    los argumentos de esas tres funciones (x**2 + sin(x) conserva el x**2) y
-    sin(2*x) queda sin(pi*x/90). Se hace al parsear, antes de que sympy
-    simplifique la llamada: sin(x + pi) en grados sigue siendo
-    sin(pi*(x + pi)/180), no -sin(x) convertido después.
+    Con modo_angular="deg":
+
+    - sin, cos, tan, sec, csc y cot reciben el argumento en grados: el parser
+      construye sin(pi*arg/180) en el momento de leer la llamada, sobre el
+      árbol de sympy y no sobre el texto, así que sólo cambian los argumentos
+      de esas funciones (x**2 + sin(x) conserva el x**2) y sin(2*x) queda
+      sin(pi*x/90). Se hace al parsear, antes de que sympy simplifique la
+      llamada: sin(x + pi) en grados sigue siendo sin(pi*(x + pi)/180), no
+      -sin(x) convertido después.
+    - asin, acos, atan, asec, acsc y acot reciben un número sin unidad y
+      DEVUELVEN el ángulo en grados: asin(arg) se lee como 180*asin(arg)/pi,
+      así que asin(0.5) = 30 y asin(sin(x)) = x para x en [-90, 90].
+
+    Antes de esto sólo sin, cos y tan se convertían, y las demás se evaluaban
+    en radianes sin avisar (issue #34).
     """
-    from sympy import Abs, E, cos, exp, log, pi, sin, sqrt, tan
+    from sympy import (
+        Abs, E, acos, acot, acsc, asec, asin, atan, cos, cot, csc, exp, log,
+        pi, sec, sin, sqrt, tan,
+    )
+
+    trigonometricas = {"sin": sin, "cos": cos, "tan": tan, "sec": sec, "csc": csc, "cot": cot}
+    inversas = {"asin": asin, "acos": acos, "atan": atan, "asec": asec, "acsc": acsc, "acot": acot}
 
     if modo_angular == "deg":
-        seno = lambda arg: sin(pi * arg / 180)  # noqa: E731
-        coseno = lambda arg: cos(pi * arg / 180)  # noqa: E731
-        tangente = lambda arg: tan(pi * arg / 180)  # noqa: E731
+        def en_grados(funcion):
+            return lambda arg: funcion(pi * arg / 180)
+
+        def devuelve_grados(funcion):
+            return lambda arg: 180 * funcion(arg) / pi
+
+        angulares = {nombre: en_grados(f) for nombre, f in trigonometricas.items()}
+        angulares.update({nombre: devuelve_grados(f) for nombre, f in inversas.items()})
     else:
-        seno, coseno, tangente = sin, cos, tan
+        angulares = {**trigonometricas, **inversas}
 
     return {
-        "sin": seno,
-        "cos": coseno,
-        "tan": tangente,
+        **angulares,
         "exp": exp,
         "log": log,
         "log10": lambda arg: log(arg, 10),
