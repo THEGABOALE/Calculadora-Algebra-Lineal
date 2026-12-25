@@ -6,6 +6,7 @@ import { MathInput } from '../keyboard_components/MathInput';
 import { Keyboard } from '../keyboard_components/Keyboard';
 import { secantMethod } from '../../api/client';
 import BlockMath from '../math/BlockMath';
+import ConclusionLatex from '../math/ConclusionLatex';
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '../ui/dialog';
 
 export function SecantInputs() {
@@ -183,7 +184,7 @@ export function SecantInputs() {
                       <DialogTitle><span className='text-gray-200'>Conclusiones</span></DialogTitle>
                       <DialogDescription>
                         <div className="mt-2 text-gray-400 pr-2 w-full">
-                          <BlockMath className="w-full">{result.conclusion?.latex}</BlockMath>
+                          <ConclusionLatex latex={result.conclusion?.latex} />
                           <div className="mt-2 text-sm text-gray-400">raíz: {result.conclusion?.root} — iteraciones: {result.conclusion?.iterations}</div>
                         </div>
                       </DialogDescription>
