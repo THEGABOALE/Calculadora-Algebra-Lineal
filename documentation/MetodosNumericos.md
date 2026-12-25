@@ -41,7 +41,7 @@ Funciones soportadas: `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `sqrt`, `abs`,
 
 - sólo cambian los argumentos de esas tres funciones: en `x**2 + sin(x)` el `x**2` queda igual; `sin(2*x)` pasa a `sin(pi*x/90)`;
 - la conversión ocurre antes de que sympy simplifique la llamada, así que `sin(x + pi)` en grados es `sin(pi*(x + pi)/180)` (el `pi` es el número 3.14159…, no 180°), no `-sin(x)` convertido después;
-- `sec`, `csc`, `cot` y las inversas (`asin`, `acos`, `atan`) **no** tienen conversión: en `"deg"` se siguen evaluando en radianes. La propagación de error las rechaza en grados (sección 11); la secante todavía las acepta y da un resultado incorrecto ([#34](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/34));
+- no hay trigonométricas inversas soportadas (`asin`, `acos`, `atan`), así que ningún resultado se devuelve como ángulo: el modo afecta sólo a los argumentos;
 - funciones sin trigonométricas (`x**2 - 4`, `exp(x) - 2`) dan exactamente el mismo resultado en los dos modos.
 
 Exponen el modo `metodo_secante` (issue #24) y la propagación de error (sección 11, issue #11); Newton-Raphson, Bisección y Regla Falsa siguen evaluando en radianes. Un valor distinto de `"rad"`/`"deg"` levanta `ValueError`.

@@ -68,13 +68,14 @@ La lista completa de rutas está en [`AppWeb.md`](AppWeb.md).
   en toda la máquina. Si SymPy no encuentra una primitiva, la API lo dice sin
   afirmar que no exista. Ver [`CalculoSimbolico.md`](CalculoSimbolico.md).
 - **LaTeX.** La web envía las funciones en LaTeX y la API las traduce con
-  `api/adapters/latex.py`. Derivadas, integrales y propagación de error usan
-  un modo estricto que rechaza expresiones incompletas; los métodos de
-  búsqueda de raíces todavía no (ver pendientes). Exponentes y factoriales
+  `api/adapters/latex.py`. Qué rutas usan el modo estricto, que rechaza
+  expresiones incompletas en lugar de completarlas en silencio, está en
+  [`CalculoSimbolico.md`](CalculoSimbolico.md) y
+  [`MetodosNumericos.md`](MetodosNumericos.md). Exponentes y factoriales
   numéricos mayores que 1000 se rechazan antes de calcular.
-- **Modo grados.** Sólo `sin`, `cos` y `tan` se convierten a grados. La
-  propagación de error rechaza las demás trigonométricas en grados; la
-  secante todavía no (ver pendientes).
+- **Modo grados.** Lo ofrecen la secante y la propagación de error. Qué
+  funciones se convierten y cómo está en
+  [`MetodosNumericos.md`](MetodosNumericos.md) (sección 2, "Modo angular").
 - **Formato de respuesta de la API.** No es uniforme, porque se respetó lo que
   ya leía la web: la mayoría devuelve `{input, steps, result}`; derivadas e
   integrales, `{ok, data}`; error acumulado, `{input, data}`. Los errores
@@ -106,8 +107,8 @@ Hoy sólo corre en una computadora de desarrollo:
 - No hay servidor de producción (gunicorn o similar) ni configuración de
   archivos estáticos.
 - La ruta `admin/` de Django está activa.
-- `db.sqlite3` está en el repositorio. No tiene datos, pero no debería
-  versionarse.
+- `db.sqlite3` no tiene que estar en el repositorio
+  ([#37](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/37)).
 - La web apunta a `http://localhost:8000` salvo que se defina
   `VITE_API_BASE`.
 - La clave de Desmos de la graficadora está escrita en el código. Es la clave
