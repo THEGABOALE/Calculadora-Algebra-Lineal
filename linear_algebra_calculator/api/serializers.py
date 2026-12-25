@@ -330,8 +330,15 @@ class VectorCombinationSerializer(serializers.Serializer):
 # asumido por analogía.
 # ---------------------------------------------------------------------------
 
+# Mismo mensaje que latex_a_texto cuando la expresión llega vacía o en blanco.
+_FUNCION_VACIA = {
+    "blank": "La expresión está vacía: escribí la función.",
+    "required": "Falta la función (function_latex).",
+}
+
+
 class BisectionSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     xi = serializers.FloatField()
     xu = serializers.FloatField()
     tolerance = serializers.FloatField()
@@ -339,7 +346,7 @@ class BisectionSerializer(serializers.Serializer):
 
 
 class FalsePositionSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     xi = serializers.FloatField()
     xu = serializers.FloatField()
     tolerance = serializers.FloatField()
@@ -347,7 +354,7 @@ class FalsePositionSerializer(serializers.Serializer):
 
 
 class NewtonRaphsonSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     x0 = serializers.FloatField()
     tolerance = serializers.FloatField()
     max_iterations = serializers.IntegerField(required=False, min_value=1)
@@ -358,7 +365,7 @@ class NewtonRaphsonSerializer(serializers.Serializer):
 
 
 class SecantSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     x0 = serializers.FloatField()
     x1 = serializers.FloatField()
     tolerance = serializers.FloatField()
