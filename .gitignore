@@ -3,6 +3,9 @@ venv/
 .venv/
 .venv
 
+# Base de datos local de Django: se crea sola al arrancar.
+db.sqlite3
+
 # frontend/ (React + Vite)
 node_modules/
 dist/

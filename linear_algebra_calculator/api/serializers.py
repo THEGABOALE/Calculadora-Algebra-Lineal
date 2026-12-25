@@ -13,6 +13,8 @@ compatibles para sumar" es forma (una lista tiene el largo que dice tener);
 
 from __future__ import annotations
 
+import math
+
 from rest_framework import serializers
 
 from core.calculo import LARGO_MAXIMO, validar_variable
@@ -28,6 +30,33 @@ from core.numeric.errores import (
 )
 
 
+class NumeroFinito(serializers.FloatField):
+    """FloatField que rechaza NaN, Infinity y números que no entran en float.
+
+    FloatField acepta "NaN", "Infinity" y el literal 1e309 (que json lee como
+    inf): esos valores llegaban al motor y la respuesta, con inf o NaN, no se
+    podía escribir como JSON (500, issue #20).
+    """
+
+    default_error_messages = {
+        "no_finito": "Cada valor tiene que ser un número finito: NaN, Infinity y números "
+                     "mayores que 1,8·10³⁰⁸ no se aceptan.",
+    }
+
+    def to_internal_value(self, data):
+        valor = super().to_internal_value(data)
+        if not math.isfinite(valor):
+            self.fail("no_finito")
+        return valor
+
+
+def _es_matriz(M) -> bool:
+    """Lista de filas no vacías: [[]] y [[], []] no son matrices (issue #20)."""
+    return isinstance(M, list) and len(M) > 0 and all(
+        isinstance(row, list) and len(row) > 0 for row in M
+    )
+
+
 class MatrixOperateSerializer(serializers.Serializer):
     operation = serializers.ChoiceField(
         choices=[
@@ -36,20 +65,18 @@ class MatrixOperateSerializer(serializers.Serializer):
         ]
     )
     A = serializers.ListField(
-        child=serializers.ListField(child=serializers.FloatField()), required=False
+        child=serializers.ListField(child=NumeroFinito()), required=False
     )
     B = serializers.ListField(
-        child=serializers.ListField(child=serializers.FloatField()), required=False
+        child=serializers.ListField(child=NumeroFinito()), required=False
     )
     matrices = serializers.ListField(
-        child=serializers.ListField(child=serializers.ListField(child=serializers.FloatField())),
+        child=serializers.ListField(child=serializers.ListField(child=NumeroFinito())),
         required=False,
     )
-    scalar = serializers.FloatField(required=False)
+    scalar = NumeroFinito(required=False)
 
-    @staticmethod
-    def _is_matrix(M) -> bool:
-        return isinstance(M, list) and len(M) > 0 and all(isinstance(row, list) for row in M)
+    _is_matrix = staticmethod(_es_matriz)
 
     @staticmethod
     def _same_size(A, B) -> bool:
@@ -151,16 +178,14 @@ class MatrixReduceSerializer(serializers.Serializer):
     # divergir, que es justo lo que este módulo evita por diseño.
     method = serializers.ChoiceField(choices=["gauss", "gauss-jordan", "cramer"])
     A = serializers.ListField(
-        child=serializers.ListField(child=serializers.FloatField()), required=False
+        child=serializers.ListField(child=NumeroFinito()), required=False
     )
-    b = serializers.ListField(child=serializers.FloatField(), required=False)
+    b = serializers.ListField(child=NumeroFinito(), required=False)
     Ab = serializers.ListField(
-        child=serializers.ListField(child=serializers.FloatField()), required=False
+        child=serializers.ListField(child=NumeroFinito()), required=False
     )
 
-    @staticmethod
-    def _is_matrix(M) -> bool:
-        return isinstance(M, list) and len(M) > 0 and all(isinstance(row, list) for row in M)
+    _is_matrix = staticmethod(_es_matriz)
 
     def validate(self, data):
         A, b, Ab = data.get("A"), data.get("b"), data.get("Ab")
@@ -196,11 +221,9 @@ class MatrixReduceSerializer(serializers.Serializer):
 
 class MatrixDeterminantSerializer(serializers.Serializer):
     method = serializers.ChoiceField(choices=["sarrus", "cofactors", "cramer"])
-    A = serializers.ListField(child=serializers.ListField(child=serializers.FloatField()))
+    A = serializers.ListField(child=serializers.ListField(child=NumeroFinito()))
 
-    @staticmethod
-    def _is_matrix(M) -> bool:
-        return isinstance(M, list) and len(M) > 0 and all(isinstance(row, list) for row in M)
+    _is_matrix = staticmethod(_es_matriz)
 
     def validate(self, data):
         method = data["method"]
@@ -228,11 +251,9 @@ class MatrixDeterminantSerializer(serializers.Serializer):
 
 
 class MatrixPropertiesSerializer(serializers.Serializer):
-    A = serializers.ListField(child=serializers.ListField(child=serializers.FloatField()))
+    A = serializers.ListField(child=serializers.ListField(child=NumeroFinito()))
 
-    @staticmethod
-    def _is_matrix(M) -> bool:
-        return isinstance(M, list) and len(M) > 0 and all(isinstance(row, list) for row in M)
+    _is_matrix = staticmethod(_es_matriz)
 
     def validate(self, data):
         A = data["A"]
@@ -249,8 +270,8 @@ class MatrixPropertiesSerializer(serializers.Serializer):
 
 class VectorOperateSerializer(serializers.Serializer):
     operation = serializers.ChoiceField(choices=["add", "sub", "escalar", "comb2", "comb3", "dot"])
-    vectors = serializers.DictField(child=serializers.ListField(child=serializers.FloatField()))
-    scalars = serializers.DictField(child=serializers.FloatField(), required=False)
+    vectors = serializers.DictField(child=serializers.ListField(child=NumeroFinito()))
+    scalars = serializers.DictField(child=NumeroFinito(), required=False)
 
     def validate(self, data):
         op = data["operation"]
@@ -261,6 +282,8 @@ class VectorOperateSerializer(serializers.Serializer):
             for nombre in nombres:
                 if nombre not in vecs:
                     raise serializers.ValidationError(f"Falta el vector '{nombre}'.")
+                if not vecs[nombre]:
+                    raise serializers.ValidationError(f"El vector '{nombre}' no puede estar vacío.")
 
         def misma_dimension(*nombres):
             requerir(*nombres)
@@ -293,12 +316,10 @@ class VectorOperateSerializer(serializers.Serializer):
 
 
 class VectorCombinationSerializer(serializers.Serializer):
-    A = serializers.ListField(child=serializers.ListField(child=serializers.FloatField()))
-    b = serializers.ListField(child=serializers.FloatField())
+    A = serializers.ListField(child=serializers.ListField(child=NumeroFinito()))
+    b = serializers.ListField(child=NumeroFinito())
 
-    @staticmethod
-    def _is_matrix(M) -> bool:
-        return isinstance(M, list) and len(M) > 0 and all(isinstance(row, list) for row in M)
+    _is_matrix = staticmethod(_es_matriz)
 
     def validate(self, data):
         A, b = data["A"], data["b"]
@@ -330,8 +351,15 @@ class VectorCombinationSerializer(serializers.Serializer):
 # asumido por analogía.
 # ---------------------------------------------------------------------------
 
+# Mismo mensaje que latex_a_texto cuando la expresión llega vacía o en blanco.
+_FUNCION_VACIA = {
+    "blank": "La expresión está vacía: escribí la función.",
+    "required": "Falta la función (function_latex).",
+}
+
+
 class BisectionSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     xi = serializers.FloatField()
     xu = serializers.FloatField()
     tolerance = serializers.FloatField()
@@ -339,7 +367,7 @@ class BisectionSerializer(serializers.Serializer):
 
 
 class FalsePositionSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     xi = serializers.FloatField()
     xu = serializers.FloatField()
     tolerance = serializers.FloatField()
@@ -347,7 +375,7 @@ class FalsePositionSerializer(serializers.Serializer):
 
 
 class NewtonRaphsonSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     x0 = serializers.FloatField()
     tolerance = serializers.FloatField()
     max_iterations = serializers.IntegerField(required=False, min_value=1)
@@ -358,7 +386,7 @@ class NewtonRaphsonSerializer(serializers.Serializer):
 
 
 class SecantSerializer(serializers.Serializer):
-    function_latex = serializers.CharField(allow_blank=False)
+    function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
     x0 = serializers.FloatField()
     x1 = serializers.FloatField()
     tolerance = serializers.FloatField()

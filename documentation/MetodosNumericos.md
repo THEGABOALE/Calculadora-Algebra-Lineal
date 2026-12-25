@@ -37,11 +37,16 @@ error_relativo(x_nuevo, x_viejo) -> float
 
 Funciones soportadas: `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `sqrt`, `abs`, `pi`, `e`. Además, como el texto se interpreta con sympy, se aceptan otras funciones que sympy conoce (`sec`, `csc`, `cot`, `asin`, `acos`, `atan`, `sinh`, …). Un nombre de función no reconocido (`sen(x)`, típico error al escribir en castellano) o una variable distinta de `x` levantan `ValueError` con el nombre problemático — sympy no lo hace por sí solo: una función desconocida parsea como "función indefinida" sin fallar, así que la validación está en `parsear()`, no delegada al parser.
 
-**Modo angular.** `modo_angular` (`"rad"` por defecto, o `"deg"`) fija la unidad de los argumentos de `sin`, `cos` y `tan`. Con `"deg"`, el parser construye `sin(pi*arg/180)` (y análogo para `cos`, `tan`) al leer cada llamada, sobre el árbol de sympy y no con reemplazos de texto:
+**Modo angular.** `modo_angular` (`"rad"` por defecto, o `"deg"`) fija la unidad de los ángulos. Con `"deg"`, el parser convierte al leer cada llamada, sobre el árbol de sympy y no con reemplazos de texto. La regla es (issue #34):
 
-- sólo cambian los argumentos de esas tres funciones: en `x**2 + sin(x)` el `x**2` queda igual; `sin(2*x)` pasa a `sin(pi*x/90)`;
+- **Trigonométricas** (`sin`, `cos`, `tan`, `sec`, `csc`, `cot`): el ángulo es la **entrada**, así que el argumento se lee en grados. `sec(x)` se construye como `sec(pi*x/180)`; `sec(x) - 2 = 0` da `x = 60`.
+- **Inversas** (`asin`, `acos`, `atan`, `asec`, `acsc`, `acot`): el ángulo es el **resultado**, así que la entrada es un número sin unidad y lo que devuelven está en grados. `asin(x)` se construye como `180*asin(x)/pi`; `asin(x) - 30 = 0` da `x = 0.5`, y `asin(sin(x)) = x` para `x` entre −90 y 90.
+
+Además:
+
+- sólo cambian esas llamadas: en `x**2 + sin(x)` el `x**2` queda igual; `sin(2*x)` pasa a `sin(pi*x/90)`;
 - la conversión ocurre antes de que sympy simplifique la llamada, así que `sin(x + pi)` en grados es `sin(pi*(x + pi)/180)` (el `pi` es el número 3.14159…, no 180°), no `-sin(x)` convertido después;
-- no hay trigonométricas inversas soportadas (`asin`, `acos`, `atan`), así que ningún resultado se devuelve como ángulo: el modo afecta sólo a los argumentos;
+- antes del issue #34 sólo `sin`, `cos` y `tan` se convertían: las demás se evaluaban en radianes y la secante devolvía un número falso sin avisar (`sec(x) - 2` en [50, 70] daba −1,1·10¹⁶). La propagación de error (sección 11) sigue rechazando en grados todo lo que no sea `sin`, `cos` y `tan`;
 - funciones sin trigonométricas (`x**2 - 4`, `exp(x) - 2`) dan exactamente el mismo resultado en los dos modos.
 
 Exponen el modo `metodo_secante` (issue #24) y la propagación de error (sección 11, issue #11); Newton-Raphson, Bisección y Regla Falsa siguen evaluando en radianes. Un valor distinto de `"rad"`/`"deg"` levanta `ValueError`.
@@ -145,9 +150,11 @@ Menú de tres niveles bajo `[8] Métodos Numéricos ▸` en `cli/startup.py`:
 | `POST /api/v1/numeric/newton-raphson` | `metodo_newton_raphson` | — (no aplica) |
 | `POST /api/v1/numeric/secant` | `metodo_secante` | — (no aplica) |
 
-**`angle_mode` (sólo secante):** `"rad"` (default si se omite) o `"deg"`; cualquier otro valor responde `400 VALIDATION_ERROR`. Se pasa hasta `metodo_secante(modo_angular=...)` y la respuesta lo repite en el campo `angle_mode`. Antes del issue #24 el parámetro se aceptaba sin validar y se ignoraba: con `"deg"` la API devolvía la raíz en radianes.
+**`angle_mode` (sólo secante):** `"rad"` (default si se omite) o `"deg"`; cualquier otro valor responde `400 VALIDATION_ERROR`. Se pasa hasta `metodo_secante(modo_angular=...)` y la respuesta lo repite en el campo `angle_mode`. Antes del issue #24 el parámetro se aceptaba sin validar y se ignoraba: con `"deg"` la API devolvía la raíz en radianes. Qué funciones se convierten y cómo: sección 2, "Modo angular".
 
 **Entrada en LaTeX, no en texto plano.** El frontend tiene un teclado matemático que produce LaTeX; `api/adapters/latex.py::latex_a_texto` lo traduce a la sintaxis de texto que espera `core/numeric` (`sympy.parsing.latex.parse_latex`, que necesita `antlr4-python3-runtime`). Esa dependencia queda confinada al adaptador — ni `core/` ni el CLI la cargan nunca. Antes de parsear se eliminan los comandos de espaciado de LaTeX (`\ `, `\,`, `\;`, `\:`, `\!`, `\quad`, `\qquad`, `~`), que MathQuill puede insertar y no tienen significado matemático.
+
+**Funciones incompletas (issue #35).** Los cuatro métodos usan el modo estricto de `parse_latex`, igual que derivadas, integrales y propagación. Antes usaban el modo por defecto, que descarta en silencio lo que no entiende: `x^{3}-2x-` se leía como `x³ − 2x` y `x^{2}-2)` como `x² − 2`, y el método devolvía una raíz como si la función estuviera bien escrita. Ahora responden `400` con un mensaje que dice qué falta: operador al final o al principio, paréntesis sin cerrar o de más, paréntesis vacíos, dos operadores seguidos (`x++2`, `x--2`), un lugar vacío (`x^{}`, `\frac{1}{}`) o la expresión vacía. Siguen siendo válidos el signo menos al inicio (`-x^{2}+2`), la multiplicación implícita (`2x`, `2(x-1)`, `x\sin(x)`) y multiplicar por un negativo (`x\cdot-2`). La revisión vive en `latex.py::_diagnosticar_incompleta` y corre en todas las rutas que usan el modo estricto.
 
 **Los nombres de campo cambian respecto de `core/`**, porque el frontend se portó de otro repo con su propio vocabulario y no vale la pena reescribirlo para que coincida con el español de `core/`. `api/adapters/numerico.py` hace el rename fila por fila:
 

@@ -164,10 +164,11 @@ def metodo_secante(
 
     Fórmula: x_{n+1} = x_n - f(x_n)·(x_n - x_{n-1}) / (f(x_n) - f(x_{n-1}))
 
-    modo_angular="deg": los argumentos de sin/cos/tan se leen en grados, así
-    que x0, x1, las aproximaciones y la raíz están en grados y cada f(x) de
-    la tabla es la función evaluada en grados. "rad" (default) es el
-    comportamiento de siempre.
+    modo_angular="deg": los argumentos de sin, cos, tan, sec, csc y cot se
+    leen en grados, así que x0, x1, las aproximaciones y la raíz están en
+    grados y cada f(x) de la tabla es la función evaluada en grados. Las
+    inversas (asin, acos, atan, asec, acsc, acot) devuelven el ángulo en
+    grados. "rad" (default) es el comportamiento de siempre.
 
     Levanta:
     - ValueError si modo_angular no es "rad" ni "deg"

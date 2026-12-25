@@ -164,28 +164,28 @@ def _base(resultado: Dict[str, Any], tabla: List[Dict[str, Any]]) -> Dict[str, A
 
 
 def bisection_method(*, function_latex: str, xi: float, xu: float, tolerance: float, max_iter: int = 100) -> Dict[str, Any]:
-    f_str = latex_a_texto(function_latex)
+    f_str = latex_a_texto(function_latex, estricto=True)
     resultado = metodo_biseccion(f_str, xi, xu, tolerance, criterio=CRITERIO_CERRADOS, max_iter=max_iter)
     tabla = [_fila_cerrado(fila, tolerance) for fila in resultado["historial"]]
     return _base(resultado, tabla)
 
 
 def false_position_method(*, function_latex: str, xi: float, xu: float, tolerance: float, max_iter: int = 100) -> Dict[str, Any]:
-    f_str = latex_a_texto(function_latex)
+    f_str = latex_a_texto(function_latex, estricto=True)
     resultado = metodo_regla_falsa(f_str, xi, xu, tolerance, criterio=CRITERIO_CERRADOS, max_iter=max_iter)
     tabla = [_fila_cerrado(fila, tolerance) for fila in resultado["historial"]]
     return _base(resultado, tabla)
 
 
 def newton_raphson_method(*, function_latex: str, x0: float, tolerance: float, max_iter: int = 100) -> Dict[str, Any]:
-    f_str = latex_a_texto(function_latex)
+    f_str = latex_a_texto(function_latex, estricto=True)
     resultado = metodo_newton_raphson(f_str, x0, tolerance, max_iter=max_iter)
     tabla = [_fila_newton(fila, tolerance) for fila in resultado["historial"]]
     return _base(resultado, tabla)
 
 
 def secant_method(*, function_latex: str, x0: float, x1: float, tolerance: float, max_iter: int = 100, angle_mode: str = "rad") -> Dict[str, Any]:
-    f_str = latex_a_texto(function_latex)
+    f_str = latex_a_texto(function_latex, estricto=True)
     resultado = metodo_secante(f_str, x0, x1, tolerance, max_iter=max_iter, modo_angular=angle_mode)
     tabla = [_fila_secante(fila, tolerance) for fila in resultado["historial"]]
     return _base(resultado, tabla)
