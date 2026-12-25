@@ -28,6 +28,7 @@ pip install -r requirements.txt
 
 | Qué | Comando |
 |---|---|
+| Configuración de desarrollo (una vez) | `cd linear_algebra_calculator && cp .env.example .env` |
 | Pruebas de Python (desde la raíz) | `PYTHONPATH=linear_algebra_calculator python -m unittest discover tests` |
 | Chequeo de Django | `cd linear_algebra_calculator && python manage.py check` |
 | CLI | `cd linear_algebra_calculator && python -m cli.main` |
@@ -35,8 +36,13 @@ pip install -r requirements.txt
 | Web (puerto 5173) | `cd frontend && npm ci && npm run dev` |
 | Web: tipos, lint y build | `cd frontend && npx tsc --noEmit && npm run lint && npm run build` |
 
-En PowerShell, la primera línea de pruebas es
+En PowerShell, la copia es `Copy-Item .env.example .env` y la línea de
+pruebas es
 `$env:PYTHONPATH="linear_algebra_calculator"; python -m unittest discover tests`.
+Sin el `.env` ni las pruebas ni la API arrancan: `DEBUG` está apagado por
+defecto y pide `DJANGO_SECRET_KEY` (variables en el README, sección
+Configuración). Nunca escribas una clave real en `.env.example` ni en el
+código.
 
 ## Reglas
 

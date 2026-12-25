@@ -23,6 +23,11 @@ jobs:
     name: Python (tests + manage.py check)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Sin DJANGO_SECRET_KEY la API no arranca con DEBUG apagado (issue #33).
+    # Esta clave existe sólo para CI: es pública, no protege nada y no se usa
+    # en ningún servidor. La suite corre con DEBUG apagado, como en producción.
+    env:
+      DJANGO_SECRET_KEY: clave-solo-para-ci-no-es-secreta
     steps:
       - uses: actions/checkout@v4
 

@@ -95,11 +95,17 @@ completamente independiente.
 
 Dos procesos, cada uno en su propia terminal.
 
-**API** (Django):
+**API** (Django). La primera vez, copiá la configuración de desarrollo:
 ```bash
 cd linear_algebra_calculator
+cp .env.example .env
 python manage.py runserver
 ```
+
+En Windows PowerShell, el segundo paso es `Copy-Item .env.example .env`.
+El `.env` deja `DJANGO_DEBUG=1` y no se sube al repositorio. Sin él, la API
+no arranca: con `DEBUG` apagado, que es el valor por defecto, pide
+`DJANGO_SECRET_KEY` (ver [Configuración](#configuración)).
 Queda escuchando en `http://localhost:8000/api/v1/`. Ver
 [`documentation/AppWeb.md`](documentation/AppWeb.md) para la lista completa
 de endpoints.
@@ -119,10 +125,33 @@ base — cada cómputo es puro, a partir del `POST` de esa misma request. El
 archivo no está en el repositorio (`.gitignore`): Django lo crea vacío la
 primera vez que lo necesita.
 
+## Configuración
+
+La API lee su configuración de variables de entorno. En desarrollo salen del
+`.env` (copia de [`linear_algebra_calculator/.env.example`](linear_algebra_calculator/.env.example));
+en un servidor se definen en el entorno, y el `.env` nunca pisa una variable
+que ya existe.
+
+| Variable | Para qué | Si no está |
+|---|---|---|
+| `DJANGO_DEBUG` | `1` en desarrollo, `0` en producción | `0`: apagado |
+| `DJANGO_SECRET_KEY` | Clave de Django; obligatoria con `DEBUG` apagado | Con `DEBUG` apagado, la API no arranca. En desarrollo usa una temporal |
+| `DJANGO_ALLOWED_HOSTS` | Dominios de la API, separados por comas | En desarrollo, localhost; en producción, ninguno (rechaza todo) |
+| `DJANGO_CORS_ALLOWED_ORIGINS` | Orígenes del frontend que pueden llamar a la API, separados por comas | En desarrollo, `http://localhost:5173`; en producción, ninguno |
+
+Para generar una clave:
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+La clave que antes estaba escrita en `settings.py` quedó en el historial de
+este repositorio público: no la uses.
+
 ## Ejecutar los tests
 
-Sólo el backend tiene suite de tests (Python). Desde la raíz del repo (no
-desde `linear_algebra_calculator/`):
+Sólo el backend tiene suite de tests (Python). Usan la misma configuración
+que la API, así que primero hace falta el `.env` de desarrollo (ver arriba).
+Desde la raíz del repo (no desde `linear_algebra_calculator/`):
 
 ```bash
 PYTHONPATH=linear_algebra_calculator python -m unittest discover tests -v
@@ -133,7 +162,7 @@ En Windows PowerShell:
 $env:PYTHONPATH="linear_algebra_calculator"; python -m unittest discover tests -v
 ```
 
-La suite (518 tests) cubre el motor matemático (`core/`) y los endpoints de
+La suite (580 tests) cubre el motor matemático (`core/`) y los endpoints de
 la API con `rest_framework.test.APIClient`, sin necesitar `manage.py test`
 ni una base de datos de prueba. Completá la validación del backend con:
 
@@ -158,7 +187,9 @@ npm run build
 en cada pull request y en cada push a `main`, con dos jobs independientes:
 
 - **Python (tests + manage.py check)**: Python 3.12, `pip install -r
-  requirements.txt`, la suite completa y `manage.py check`.
+  requirements.txt`, la suite completa y `manage.py check`, con `DEBUG`
+  apagado como en producción y una `DJANGO_SECRET_KEY` que existe sólo para
+  CI (es pública y no se usa en ningún servidor).
 - **Frontend (tsc + build)**: Node 22, `npm ci`, `npx tsc --noEmit` y
   `npm run build`.
 
@@ -176,7 +207,8 @@ job en rojo indica qué paso falló); el historial completo está en la pestaña
 ```
 linear_algebra_calculator/
 ├── manage.py
-├── linear_algebra_calculator/   # settings, urls, wsgi/asgi de Django
+├── .env.example                 # configuración de desarrollo: copiarla a .env
+├── linear_algebra_calculator/   # settings (lee el entorno con entorno.py), urls, wsgi/asgi
 ├── core/                        # motor matemático puro, sin I/O
 │   ├── gauss.py, gauss_jordan.py, cramer.py
 │   ├── vector.py, vector_tools.py, matrix_tools.py

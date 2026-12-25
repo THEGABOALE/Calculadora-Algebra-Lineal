@@ -358,27 +358,60 @@ _FUNCION_VACIA = {
 }
 
 
+
+
+def _numero_de_raiz(nombre: str) -> NumeroFinito:
+    """Campo numérico con mensajes que lo nombran ("Falta la tolerancia.").
+
+    El formulario manda parseFloat('') = NaN, que JSON convierte en null; el
+    mensaje de Django ("This field may not be null.") no decía cuál faltaba.
+    """
+    nombre_al_inicio = nombre[0].upper() + nombre[1:]
+    return NumeroFinito(error_messages={
+        "required": f"Falta {nombre}.",
+        "null": f"Falta {nombre}.",
+        "invalid": f"{nombre_al_inicio} tiene que ser un número.",
+        "max_string_length": f"{nombre_al_inicio} tiene que ser un número.",
+        "no_finito": f"{nombre_al_inicio} tiene que ser un número finito.",
+    })
+
+
+def _maximo_de_iteraciones() -> serializers.IntegerField:
+    no_entero = "El máximo de iteraciones tiene que ser un número entero (o dejá el campo vacío)."
+    return serializers.IntegerField(required=False, min_value=1, error_messages={
+        "invalid": no_entero,
+        "null": no_entero,
+        "max_string_length": no_entero,
+        "min_value": "El máximo de iteraciones tiene que ser al menos 1.",
+    })
+
+
+_XI = "el extremo inferior del intervalo (xi)"
+_XU = "el extremo superior del intervalo (xu)"
+_TOLERANCIA = "la tolerancia"
+
+
 class BisectionSerializer(serializers.Serializer):
     function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
-    xi = serializers.FloatField()
-    xu = serializers.FloatField()
-    tolerance = serializers.FloatField()
-    max_iter = serializers.IntegerField(required=False, min_value=1)
+    xi = _numero_de_raiz(_XI)
+    xu = _numero_de_raiz(_XU)
+    tolerance = _numero_de_raiz(_TOLERANCIA)
+    max_iter = _maximo_de_iteraciones()
 
 
 class FalsePositionSerializer(serializers.Serializer):
     function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
-    xi = serializers.FloatField()
-    xu = serializers.FloatField()
-    tolerance = serializers.FloatField()
-    max_iterations = serializers.IntegerField(required=False, min_value=1)
+    xi = _numero_de_raiz(_XI)
+    xu = _numero_de_raiz(_XU)
+    tolerance = _numero_de_raiz(_TOLERANCIA)
+    max_iterations = _maximo_de_iteraciones()
 
 
 class NewtonRaphsonSerializer(serializers.Serializer):
     function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
-    x0 = serializers.FloatField()
-    tolerance = serializers.FloatField()
-    max_iterations = serializers.IntegerField(required=False, min_value=1)
+    x0 = _numero_de_raiz("el valor inicial (x0)")
+    tolerance = _numero_de_raiz(_TOLERANCIA)
+    max_iterations = _maximo_de_iteraciones()
     # Aceptado por compatibilidad con el payload que arma el frontend; no se
     # usa. core/numeric siempre deriva simbólicamente, que es el único modo
     # que ofrece el selector del componente (una sola opción: "symbolic").
@@ -387,10 +420,10 @@ class NewtonRaphsonSerializer(serializers.Serializer):
 
 class SecantSerializer(serializers.Serializer):
     function_latex = serializers.CharField(allow_blank=False, error_messages=_FUNCION_VACIA)
-    x0 = serializers.FloatField()
-    x1 = serializers.FloatField()
-    tolerance = serializers.FloatField()
-    max_iterations = serializers.IntegerField(required=False, min_value=1)
+    x0 = _numero_de_raiz("el primer valor inicial (x0)")
+    x1 = _numero_de_raiz("el segundo valor inicial (x1)")
+    tolerance = _numero_de_raiz(_TOLERANCIA)
+    max_iterations = _maximo_de_iteraciones()
     # Unidad de los argumentos de sin/cos/tan (issue #24). Antes se aceptaba
     # cualquier texto y se ignoraba: 'deg' devolvía la raíz en radianes. La
     # conversión vive en core/numeric/_expresiones.py; omitido = 'rad'.

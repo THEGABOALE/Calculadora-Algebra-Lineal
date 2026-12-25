@@ -312,12 +312,33 @@ class TestErrores(_Base):
         self.assertValidacion(r'x^{2}', r'\infty', '0.1')
         self.assertValidacion(r'x^{2}', r'\sqrt{-1}', '0.1')
 
-    def test_trigonometricas_sin_conversion_en_grados(self):
-        # Sólo sin, cos y tan se convierten a grados: sec, inversas, etc.
-        # darían un resultado en radianes presentado como grados.
-        self.assertValidacion(r'\sec(x)', '30', '1', 'deg', fragmento='grados')
-        self.assertValidacion(r'\arcsin(x)', '0.5', '0.1', 'deg', fragmento='grados')
-        # En radianes sí se admiten.
+    def test_reciprocas_e_inversas_en_grados(self):
+        # Antes se rechazaban en grados con "se evaluaría en radianes", pero
+        # desde el issue #34 parsear() también convierte sec, csc y cot, y las
+        # inversas devuelven el ángulo en grados (misma regla que la
+        # secante). Ahora se calculan, y el resultado es el de grados.
+        g = math.pi / 180
+        casos = [
+            # (LaTeX, x0, Δx, f, f')
+            (r'\sec(x)', '60', '1', lambda t: 1 / math.cos(g * t),
+             lambda t: g * math.sin(g * t) / math.cos(g * t) ** 2),
+            (r'\csc(x)', '30', '1', lambda t: 1 / math.sin(g * t),
+             lambda t: -g * math.cos(g * t) / math.sin(g * t) ** 2),
+            (r'\cot(x)', '45', '1', lambda t: 1 / math.tan(g * t),
+             lambda t: -g / math.sin(g * t) ** 2),
+            (r'\arcsin(x)', '0.5', '0.01', lambda t: math.asin(t) / g,
+             lambda t: 1 / (g * math.sqrt(1 - t * t))),
+            (r'\arctan(x)', '1', '0.01', lambda t: math.atan(t) / g,
+             lambda t: 1 / (g * (1 + t * t))),
+        ]
+        for latex, x0, dx, f, df in casos:
+            with self.subTest(latex=latex):
+                data = self.post(latex, x0, dx, 'deg')
+                self.assertValores(data, esperado(f, df, float(x0), float(dx)), rel=1e-9)
+        # sec(60°) = 2 y arcsin(0.5) = 30°.
+        self.assertAlmostEqual(float(self.post(r'\sec(x)', '60', '1', 'deg')['values']['f_x0']), 2.0, places=12)
+        self.assertAlmostEqual(float(self.post(r'\arcsin(x)', '0.5', '0.01', 'deg')['values']['f_x0']), 30.0, places=12)
+        # En radianes siguen igual.
         self.post(r'\sec(x)', '0.5', '0.1', 'rad')
 
     def test_decimales_fuera_de_rango(self):

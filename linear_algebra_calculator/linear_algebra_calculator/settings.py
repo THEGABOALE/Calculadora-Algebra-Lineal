@@ -10,28 +10,55 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+
+from . import entorno
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+# Configuración por entorno (issue #33). Antes SECRET_KEY, DEBUG = True y
+# ALLOWED_HOSTS estaban escritos acá, en un repositorio público: esa clave
+# ya no es secreta y no se usa más. Ahora salen de variables de entorno, con
+# valores seguros por defecto: DEBUG apagado y, sin DJANGO_SECRET_KEY, la API
+# no arranca salvo en desarrollo. Para desarrollar alcanza con copiar
+# .env.example a .env (al lado de manage.py); el .env no pisa variables que
+# ya estén definidas, así que en un servidor mandan las del servidor.
+# Ver https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+entorno.cargar_archivo_env(BASE_DIR / '.env', os.environ)
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-yc@e&^h9ebd+1*$a&$f1qmfc!06x)7u6pv7h+bkxb6=san0&4u'
+try:
+    DEBUG = entorno.booleano('DJANGO_DEBUG', os.environ.get('DJANGO_DEBUG', ''))
+except ValueError as exc:
+    raise ImproperlyConfigured(str(exc)) from None
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Falta DJANGO_SECRET_KEY: sin ella la API no arranca fuera de desarrollo. '
+            'En producción, definila como variable de entorno (generá una con '
+            '`python -c "from django.core.management.utils import get_random_secret_key; '
+            'print(get_random_secret_key())"`). Para desarrollar, copiá .env.example a .env.'
+        )
+    # Sólo en desarrollo: una clave nueva en cada arranque. Ninguna vista
+    # guarda sesiones, así que cambiarla no afecta a nada.
+    from django.core.management.utils import get_random_secret_key
+    SECRET_KEY = get_random_secret_key()
 
-ALLOWED_HOSTS = []
+# Lista separada por comas, por ejemplo "calc.example.com,api.example.com".
+# Vacía y con DEBUG, Django acepta localhost; vacía y sin DEBUG, rechaza
+# todo pedido (runserver ni siquiera arranca).
+ALLOWED_HOSTS = entorno.lista(os.environ.get('DJANGO_ALLOWED_HOSTS', ''))
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -59,9 +86,11 @@ MIDDLEWARE = [
 # El frontend (Vite) corre en localhost:5173 y src/api/client.ts usa una
 # baseURL absoluta a localhost:8000 -- el proxy de vite.config.js no
 # interviene en ese caso, así que CORS hace falta de verdad.
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-]
+# Con DJANGO_CORS_ALLOWED_ORIGINS vacía, en desarrollo se acepta el frontend
+# local y en producción ningún origen.
+CORS_ALLOWED_ORIGINS = entorno.lista(os.environ.get('DJANGO_CORS_ALLOWED_ORIGINS', '')) or (
+    ['http://localhost:5173'] if DEBUG else []
+)
 
 ROOT_URLCONF = 'linear_algebra_calculator.urls'
 

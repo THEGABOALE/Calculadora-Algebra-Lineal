@@ -49,6 +49,40 @@ def _rechazar_numeros_enormes(expr) -> None:
             )
 
 
+# Nombres que se usan para funciones: f(x), g(x) y h(x) se siguen leyendo
+# como funciones aunque sean una sola letra.
+NOMBRES_DE_FUNCION = frozenset("fgh")
+
+
+def _letra_junto_a_parentesis_es_producto(expr):
+    """x(x-1) -> x·(x-1): una letra pegada a un paréntesis multiplica.
+
+    parse_latex lee "x(x-1)" como la llamada a una función llamada x (lo
+    mismo con 2x(x+1), \\pi(x+1) o e(x+1)), y el motor la rechazaba por
+    función desconocida. Una función indefinida cuyo nombre es una sola
+    letra -- o pi -- con un único argumento se reemplaza por el producto.
+    Las funciones de verdad (sin, ln, sqrt...) no son indefinidas y no se
+    tocan; f, g y h quedan como funciones (NOMBRES_DE_FUNCION).
+    """
+    from sympy import Symbol, pi
+    from sympy.core.function import AppliedUndef
+
+    def es_producto(nodo) -> bool:
+        if not isinstance(nodo, AppliedUndef) or len(nodo.args) != 1:
+            return False
+        nombre = nodo.func.__name__
+        return nombre == "pi" or (
+            len(nombre) == 1 and nombre.isalpha() and nombre not in NOMBRES_DE_FUNCION
+        )
+
+    def producto(nodo):
+        nombre = nodo.func.__name__
+        factor = pi if nombre == "pi" else Symbol(nombre)
+        return factor * nodo.args[0]
+
+    return expr.replace(es_producto, producto)
+
+
 _ESPACIADO = re.compile(r"\\(?:qquad|quad)(?![A-Za-z])|\\[ ,;:!]|~")
 
 # Operadores binarios tal como los escribe MathQuill. Los aditivos pueden
@@ -169,6 +203,7 @@ def latex_a_texto(latex: str, estricto: bool = False) -> str:
     except Exception as exc:
         raise ValueError(f"No se pudo interpretar la expresión LaTeX {latex!r}: {exc}") from exc
 
+    expr = _letra_junto_a_parentesis_es_producto(expr)
     _rechazar_numeros_enormes(expr)
     return str(expr)
 
