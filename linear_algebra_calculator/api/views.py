@@ -1,3 +1,5 @@
+import math
+
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import status
@@ -36,6 +38,35 @@ from api.serializers import (
 )
 
 
+# Mensaje para resultados que no entran en float. Python no avisa cuando una
+# suma o un producto desbordan: devuelve inf (o NaN, si después se restan dos
+# inf), y el renderizador JSON de DRF falla con 500 al escribirlos (issue #20).
+DEMASIADO_GRANDE = (
+    "El resultado es demasiado grande para representarlo: algún valor supera "
+    "1,8·10³⁰⁸, el máximo de la coma flotante. Probá con números más chicos."
+)
+
+
+def _tiene_no_finitos(valor) -> bool:
+    if isinstance(valor, float):
+        return not math.isfinite(valor)
+    if isinstance(valor, dict):
+        return any(_tiene_no_finitos(v) for v in valor.values())
+    if isinstance(valor, (list, tuple)):
+        return any(_tiene_no_finitos(v) for v in valor)
+    return False
+
+
+def _responder(result, codigo: str) -> Response:
+    """200 con el resultado, o 400 si algún número del resultado desbordó."""
+    if _tiene_no_finitos(result):
+        return Response(
+            {"error": {"code": codigo, "message": DEMASIADO_GRANDE}},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return Response(result, status=status.HTTP_200_OK)
+
+
 class MatrixOperateView(APIView):
     """POST /api/v1/matrix/operate -- las 8 operaciones de core/matrix_tools."""
 
@@ -56,7 +87,7 @@ class MatrixOperateView(APIView):
                 matrices=data.get("matrices"),
                 scalar=data.get("scalar"),
             )
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             # Errores matemáticos de core/ (dimensiones que el serializer no
             # pudo anticipar del todo, matriz singular en inverse, etc.).
             return Response(
@@ -64,7 +95,7 @@ class MatrixOperateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return _responder(result, "MATRIX_OP_ERROR")
 
 
 class MatrixReduceView(APIView):
@@ -88,13 +119,13 @@ class MatrixReduceView(APIView):
             result = matrix_reduce(
                 method=data["method"], A=data["A"], b=data["b"]
             )
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             return Response(
                 {"error": {"code": "MATRIX_REDUCE_ERROR", "message": str(exc)}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return _responder(result, "MATRIX_REDUCE_ERROR")
 
 
 class MatrixDeterminantView(APIView):
@@ -111,13 +142,13 @@ class MatrixDeterminantView(APIView):
         data = serializer.validated_data
         try:
             result = matrix_determinant(method=data["method"], A=data["A"])
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             return Response(
                 {"error": {"code": "MATRIX_DETERMINANT_ERROR", "message": str(exc)}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return _responder(result, "MATRIX_DETERMINANT_ERROR")
 
 
 class MatrixPropertiesView(APIView):
@@ -134,13 +165,13 @@ class MatrixPropertiesView(APIView):
         data = serializer.validated_data
         try:
             result = matrix_properties(A=data["A"])
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             return Response(
                 {"error": {"code": "MATRIX_PROPERTIES_ERROR", "message": str(exc)}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return _responder(result, "MATRIX_PROPERTIES_ERROR")
 
 
 class VectorOperateView(APIView):
@@ -161,13 +192,13 @@ class VectorOperateView(APIView):
                 vectors=data["vectors"],
                 scalars=data.get("scalars"),
             )
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             return Response(
                 {"error": {"code": "VECTOR_OP_ERROR", "message": str(exc)}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return _responder(result, "VECTOR_OP_ERROR")
 
 
 class VectorCombinationView(APIView):
@@ -184,13 +215,13 @@ class VectorCombinationView(APIView):
         data = serializer.validated_data
         try:
             result = linear_combination(A=data["A"], b=data["b"])
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             return Response(
                 {"error": {"code": "VECTOR_COMB_ERROR", "message": str(exc)}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return _responder(result, "VECTOR_COMB_ERROR")
 
 
 # ---------------------------------------------------------------------------
