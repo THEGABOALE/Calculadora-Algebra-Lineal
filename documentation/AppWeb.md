@@ -34,8 +34,10 @@ El frontend es un proyecto Vite/React separado en `frontend/`, fuera de
 `linear_algebra_calculator/` (que es raíz de `sys.path` de Python). Corre
 en su propio dev server (`localhost:5173`) y habla con la API vía HTTP;
 `src/api/client.ts` usa una `baseURL` absoluta a `localhost:8000`, así que
-hace falta `CORS_ALLOWED_ORIGINS` en `settings.py` (el proxy de
-`vite.config.js` no interviene cuando la baseURL ya es absoluta).
+hace falta CORS (el proxy de `vite.config.js` no interviene cuando la
+baseURL ya es absoluta). Los orígenes salen de
+`DJANGO_CORS_ALLOWED_ORIGINS`; vacía y en desarrollo, se acepta
+`http://localhost:5173` (ver README, sección Configuración).
 
 ---
 
@@ -197,6 +199,7 @@ que lo necesita.
 
 ```bash
 cd linear_algebra_calculator
+cp .env.example .env        # sólo la primera vez: deja DJANGO_DEBUG=1
 python manage.py runserver
 ```
 
