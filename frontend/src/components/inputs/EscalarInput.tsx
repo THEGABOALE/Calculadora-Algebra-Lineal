@@ -26,6 +26,7 @@ export function EscalarInput({ value, onChange, onSelect, onBlur, isSelected, la
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => onSelect()}
         onBlur={() => onBlur && onBlur()}
+        aria-label={label}
         className={`bg-white/5 border ${isSelected ? 'border-purple-400' : 'border-white/10'} rounded px-2 py-1 w-40`}
         placeholder="1 (ej: 3, pi, 1/2)"
       />
