@@ -88,6 +88,11 @@ def imprimir_tabla_iteraciones(historial: List[Dict]) -> None:
     print("="*90)
 
 
+def texto_error_relativo(error: float) -> str:
+    """'0.000763%', o '---' si no hay error relativo (primera iteración)."""
+    return "---" if error == float('inf') else f"{error:.6f}%"
+
+
 def imprimir_resultado_cerrado(resultado: Dict) -> None:
     """
     Imprime el resultado final de un método cerrado.
@@ -95,9 +100,12 @@ def imprimir_resultado_cerrado(resultado: Dict) -> None:
     print("\n" + "="*60)
     print(f"RESULTADO FINAL - Método: {resultado['metodo']}")
     print("="*60)
-    print(f"Raíz aproximada: {resultado['raiz']:.10f}")
+    if resultado.get('raiz_exacta'):
+        print(f"Raíz exacta: {resultado['raiz']:.10f} (f(xr) = 0)")
+    else:
+        print(f"Raíz aproximada: {resultado['raiz']:.10f}")
     print(f"Iteraciones totales: {resultado['iteraciones']}")
-    print(f"Error relativo final: {resultado['error_final']:.6f}%")
+    print(f"Error relativo final: {texto_error_relativo(resultado['error_final'])}")
 
     a_final, b_final = resultado['intervalo_final']
     print(f"Intervalo final: [{a_final:.6f}, {b_final:.6f}]")
@@ -188,7 +196,16 @@ def solicitar_datos_metodo_cerrado() -> Tuple[str, float, float, float]:
     for ejemplo in EJEMPLOS_FUNCIONES:
         print(ejemplo)
 
-    f_str = input("\nIngresa la función f(x): ").strip()
+    # La función se revisa al escribirla: antes un error de la función se
+    # mostraba como "intervalo no válido" y se volvía a pedir el intervalo
+    # para siempre, con la misma función mal escrita.
+    while True:
+        f_str = input("\nIngresa la función f(x): ").strip()
+        try:
+            compilar(f_str)
+            break
+        except ValueError as e:
+            print(f"Error: {e}. Escribí la función otra vez.")
 
     while True:
         try:

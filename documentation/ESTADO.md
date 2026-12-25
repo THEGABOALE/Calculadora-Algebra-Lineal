@@ -25,7 +25,7 @@ El CLI y la API no se conocen entre sí; cada uno traduce los resultados del
 motor a su formato (`utils/printMethods.py` para el CLI, `api/adapters/` para
 la API). La web nunca importa el motor: sólo llama a la API.
 
-Pruebas: 580 tests de Python (motor y API) en `tests/`. La web no tiene
+Pruebas: 594 tests de Python (motor y API) en `tests/`. La web no tiene
 pruebas propias; se valida con TypeScript, lint y build. El CI
 (`.github/workflows/ci.yml`) corre todo eso en cada PR y en cada push a
 `main`.
@@ -99,7 +99,11 @@ La lista completa de rutas está en [`AppWeb.md`](AppWeb.md).
     lo envía la web.
   - Bisección y regla falsa cortan por longitud de intervalo en la API
     (`CRITERIO_CERRADOS = "intervalo"`), porque la tabla de la web dice
-    "xu-xi < E".
+    "xu-xi < E". Con los dos criterios se detienen antes si `f(xr)` es
+    exactamente 0, y dicen que encontraron la raíz exacta.
+  - "El intervalo no es válido" es sólo para cuando no hay cambio de signo.
+    Si la función no se puede interpretar o evaluar, bisección y regla falsa
+    (en la API y en la CLI) muestran ese error.
   - `float('inf')` no es JSON válido: `api/adapters/numerico.py` lo convierte
     a `null` con `_finito()`.
 - **Etiquetas `archive/*`.** Guardan el trabajo original del proyecto. No se

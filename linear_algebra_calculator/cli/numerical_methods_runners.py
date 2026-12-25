@@ -24,7 +24,21 @@ from cli.numeric_io import (
     solicitar_datos_metodo_cerrado,
     solicitar_datos_newton,
     solicitar_datos_secante,
+    texto_error_relativo,
 )
+
+
+def _interpretar_cerrado(nombre: str, f_str: str, resultado: dict) -> None:
+    print("\n📝 INTERPRETACIÓN:")
+    if resultado.get('raiz_exacta'):
+        print(f"El método de {nombre} encontró la raíz exacta de f(x) = {f_str}")
+        print(f"en x = {resultado['raiz']:.10f}, donde f(x) = 0,")
+        print(f"en la iteración {resultado['iteraciones']}.")
+        return
+    print(f"El método de {nombre} encontró que la raíz de f(x) = {f_str}")
+    print(f"está aproximadamente en x = {resultado['raiz']:.10f}")
+    print(f"con un error relativo de {texto_error_relativo(resultado['error_final'])}")
+    print(f"después de {resultado['iteraciones']} iteraciones.")
 
 
 def run_biseccion():
@@ -51,11 +65,7 @@ def run_biseccion():
         imprimir_resultado_cerrado(resultado)
 
         # Interpretación
-        print("\n📝 INTERPRETACIÓN:")
-        print(f"El método de Bisección encontró que la raíz de f(x) = {f_str}")
-        print(f"está aproximadamente en x = {resultado['raiz']:.10f}")
-        print(f"con un error relativo de {resultado['error_final']:.6f}%")
-        print(f"después de {resultado['iteraciones']} iteraciones.")
+        _interpretar_cerrado("Bisección", f_str, resultado)
 
     except Exception as e:
         print(f"\n❌ Error: {e}")
@@ -85,11 +95,7 @@ def run_regla_falsa():
         imprimir_resultado_cerrado(resultado)
 
         # Interpretación
-        print("\n📝 INTERPRETACIÓN:")
-        print(f"El método de Regla Falsa encontró que la raíz de f(x) = {f_str}")
-        print(f"está aproximadamente en x = {resultado['raiz']:.10f}")
-        print(f"con un error relativo de {resultado['error_final']:.6f}%")
-        print(f"después de {resultado['iteraciones']} iteraciones.")
+        _interpretar_cerrado("Regla Falsa", f_str, resultado)
 
     except Exception as e:
         print(f"\n❌ Error: {e}")
