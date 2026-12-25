@@ -109,7 +109,9 @@ si hiciera falta).
 
 La API usa SQLite (`db.sqlite3`) sólo porque Django lo requiere para
 `django.contrib.sessions`/`auth`; ninguna vista guarda ni lee datos de la
-base — cada cómputo es puro, a partir del `POST` de esa misma request.
+base — cada cómputo es puro, a partir del `POST` de esa misma request. El
+archivo no está en el repositorio (`.gitignore`): Django lo crea vacío la
+primera vez que lo necesita.
 
 ## Ejecutar los tests
 

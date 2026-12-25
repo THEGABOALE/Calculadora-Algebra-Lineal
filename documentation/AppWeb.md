@@ -45,14 +45,21 @@ Todos los adaptadores siguen la misma forma, sin excepción:
 
 1. **El serializer** (`api/serializers.py`) valida FORMA de la request:
    tipos, presencia de campos, dimensiones consistentes entre sí (p. ej.
-   "una matriz no vacía", "A y b del mismo largo"). No valida reglas
-   matemáticas del dominio.
+   "una matriz no vacía", "A y b del mismo largo"). En matrices y vectores
+   cada celda tiene que ser un número finito (`NumeroFinito`: `"NaN"`,
+   `"Infinity"` y `1e309` responden 400) y ninguna fila ni vector puede
+   estar vacío (`[[]]` responde 400). No valida reglas matemáticas del
+   dominio.
 2. **El adaptador** (`api/adapters/*.py`) llama a `core/` con los datos ya
    validados en forma, y traduce el resultado (y el `frame` de pasos, si el
    método lo produce) al contrato JSON que espera el frontend.
 3. **La vista** (`api/views.py`) atrapa `ValueError`/`ZeroDivisionError` que
    suben desde `core/` y los traduce a `400` con el mensaje del motor, no un
-   mensaje genérico de la capa HTTP.
+   mensaje genérico de la capa HTTP. En matrices y vectores, si algún número
+   del resultado desborda la coma flotante (una suma o un producto que pasa
+   de 1,8·10³⁰⁸, un determinante enorme), responde `400` con "El resultado
+   es demasiado grande para representarlo" en lugar de un `500` al escribir
+   `inf` en el JSON (issue #20).
 
 Esta separación es deliberada: el chequeo matemático (matriz singular,
 intervalo sin cambio de signo, sistema con más incógnitas que ecuaciones)
@@ -175,12 +182,14 @@ Los cinco componentes se portaron **tal cual** en la Fase 6 (junto con el resto 
 
 ## 8. Qué no persiste en base de datos
 
-La app tiene `db.sqlite3` porque Django lo requiere para
+La app usa `db.sqlite3` porque Django lo requiere para
 `django.contrib.sessions`/`auth`/etc. en `INSTALLED_APPS`, pero **ninguna
 vista de la API guarda ni lee datos de la base**: cada cómputo es puro, a
 partir de lo que llega en el `POST` de esa misma request. No hay historial
 de cálculos entre sesiones ni entre backend y frontend más allá de lo que
-el frontend cachea en `localStorage` del lado del navegador.
+el frontend cachea en `localStorage` del lado del navegador. El archivo no
+se versiona (`.gitignore`, issue #37): Django lo crea vacío la primera vez
+que lo necesita.
 
 ---
 

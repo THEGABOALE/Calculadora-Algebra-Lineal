@@ -18,7 +18,7 @@ derivar_simbolica(f_str, variable="x") -> Dict
 
 ## 2. Recorrido de una entrada
 
-1. **LaTeX → texto** con `latex_a_texto(..., estricto=True)`. El modo estricto de `parse_latex` rechaza entradas truncadas (`x^{`, `x+`, `x)`) que el modo por defecto "recupera" en silencio leyéndolas como `x`. Para entradas válidas los dos modos dan lo mismo; los métodos numéricos siguen con el modo por defecto.
+1. **LaTeX → texto** con `latex_a_texto(..., estricto=True)`. El modo estricto de `parse_latex` rechaza entradas truncadas (`x^{`, `x+`, `x)`) que el modo por defecto "recupera" en silencio leyéndolas como `x`. Para entradas válidas los dos modos dan lo mismo. Antes de parsear, `_diagnosticar_incompleta` explica qué falta (operador al final, paréntesis sin cerrar, dos operadores seguidos, lugares vacíos); desde el issue #35 los métodos de búsqueda de raíces también usan el modo estricto.
 2. **Texto → expresión** con `parsear(texto, variable=...)`: las mismas reglas que los métodos numéricos (`^` como potencia, `e` como constante de Euler, rechazo de funciones desconocidas y de letras que no son la variable).
 3. **Validaciones propias del cálculo simbólico:** se rechazan operadores de cálculo dentro de la entrada (`\int`, `\frac{d}{dx}`, sumatorias, productos, límites), y expresiones de más de 500 caracteres.
 4. **Derivada:** la variable pasa a ser un símbolo **real** (con el símbolo complejo por defecto de sympy, `d|x|/dx` sale en términos de `re(x)` e `im(x)`; con uno real es `sign(x)`), los decimales pasan a racionales exactos (`0.5 → 1/2`) y se deriva con `sympy.diff`.
