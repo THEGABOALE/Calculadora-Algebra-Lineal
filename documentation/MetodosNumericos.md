@@ -35,13 +35,13 @@ error_relativo(x_nuevo, x_viejo) -> float
 
 `^` se traduce a `**` antes de parsear (igual que antes): en sympy, como en Python, `^` es XOR, no potencia, y sin la traducción `x^2` parsearía silenciosamente distinto de `x**2`.
 
-Funciones soportadas: `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `sqrt`, `abs`, `pi`, `e`. Un nombre de función no reconocido (`sen(x)`, típico error al escribir en castellano) o una variable distinta de `x` levantan `ValueError` con el nombre problemático — sympy no lo hace por sí solo: una función desconocida parsea como "función indefinida" sin fallar, así que la validación está en `parsear()`, no delegada al parser.
+Funciones soportadas: `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `sqrt`, `abs`, `pi`, `e`. Además, como el texto se interpreta con sympy, se aceptan otras funciones que sympy conoce (`sec`, `csc`, `cot`, `asin`, `acos`, `atan`, `sinh`, …). Un nombre de función no reconocido (`sen(x)`, típico error al escribir en castellano) o una variable distinta de `x` levantan `ValueError` con el nombre problemático — sympy no lo hace por sí solo: una función desconocida parsea como "función indefinida" sin fallar, así que la validación está en `parsear()`, no delegada al parser.
 
 **Modo angular.** `modo_angular` (`"rad"` por defecto, o `"deg"`) fija la unidad de los argumentos de `sin`, `cos` y `tan`. Con `"deg"`, el parser construye `sin(pi*arg/180)` (y análogo para `cos`, `tan`) al leer cada llamada, sobre el árbol de sympy y no con reemplazos de texto:
 
 - sólo cambian los argumentos de esas tres funciones: en `x**2 + sin(x)` el `x**2` queda igual; `sin(2*x)` pasa a `sin(pi*x/90)`;
 - la conversión ocurre antes de que sympy simplifique la llamada, así que `sin(x + pi)` en grados es `sin(pi*(x + pi)/180)` (el `pi` es el número 3.14159…, no 180°), no `-sin(x)` convertido después;
-- no hay trigonométricas inversas soportadas (`asin`, `acos`, `atan`), así que ningún resultado se devuelve como ángulo: el modo afecta sólo a los argumentos;
+- `sec`, `csc`, `cot` y las inversas (`asin`, `acos`, `atan`) **no** tienen conversión: en `"deg"` se siguen evaluando en radianes. La propagación de error las rechaza en grados (sección 11); la secante todavía las acepta y da un resultado incorrecto ([#34](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/34));
 - funciones sin trigonométricas (`x**2 - 4`, `exp(x) - 2`) dan exactamente el mismo resultado en los dos modos.
 
 Exponen el modo `metodo_secante` (issue #24) y la propagación de error (sección 11, issue #11); Newton-Raphson, Bisección y Regla Falsa siguen evaluando en radianes. Un valor distinto de `"rad"`/`"deg"` levanta `ValueError`.
