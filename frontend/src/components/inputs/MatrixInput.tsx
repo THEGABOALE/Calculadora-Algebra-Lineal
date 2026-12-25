@@ -121,6 +121,8 @@ export function MatrixInput({
                           onCellChange?.(i, j, e.target.value);
                         }}
                         onFocus={() => onSelectCell(i, j)}
+                        aria-label={`${label}, fila ${i + 1}, columna ${j + 1}`}
+                        aria-invalid={errors?.[`${i}-${j}`] ? true : undefined}
                         title={errors?.[`${i}-${j}`]}
                         className={`w-full h-full text-sm text-center rounded-lg p-2 transition-all ${
                           isCellSelected

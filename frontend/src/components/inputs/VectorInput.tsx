@@ -104,6 +104,8 @@ export function VectorInput({
                     }}
                     onChange={(e) => onCellChange?.(i, e.target.value)}
                     onFocus={() => onSelectCell(i)}
+                    aria-label={`${label}, componente ${i + 1}`}
+                    aria-invalid={errors?.[String(i)] ? true : undefined}
                     title={errors?.[String(i)]}
                     className={`w-full h-full text-sm text-center rounded-lg p-2 transition-all ${
                       isCellSelected

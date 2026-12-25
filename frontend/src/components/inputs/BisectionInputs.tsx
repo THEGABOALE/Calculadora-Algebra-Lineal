@@ -1,4 +1,6 @@
 import React from 'react';
+import mensajeDeError from '../../utils/mensajeDeError';
+import formatearNumero from '../../utils/formatoNumero';
 import { Button } from '../ui/button';
 import { MathInput } from '../keyboard_components/MathInput';
 import { Keyboard } from '../keyboard_components/Keyboard';
@@ -31,17 +33,13 @@ export function BisectionInputs() {
       setResult(res?.data ?? res);
     } catch (e: any) {
       console.error(e);
-      setResult({ error: e?.message || 'Error en la petición' });
+      setResult({ error: mensajeDeError(e) });
     } finally {
       setLoading(false);
     }
   };
 
-  const fmt = (v: any) => {
-    if (v === null || v === undefined) return '-';
-    const n = Number(v);
-    return Number.isFinite(n) ? n.toFixed(6) : String(v);
-  };
+  const fmt = formatearNumero;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -80,7 +78,7 @@ export function BisectionInputs() {
         <div className="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-4">
           {result ? (
             result.error ? (
-              <div className="text-red-400">{result.error}</div>
+              <div role="alert" className="text-red-400 whitespace-pre-line">{result.error}</div>
             ) : (
               <div>
                 <div className="text-sm text-purple-300 mb-2">Tabla de iteraciones</div>
@@ -103,14 +101,14 @@ export function BisectionInputs() {
                       {(result.table || []).map((row: any) => (
                         <tr key={row.iteration} className="odd:bg-white/3 even:bg-white/5 text-blue-200">
                           <td className="p-2">{row.iteration}</td>
-                          <td className="p-2">{fmt(row.xl)}</td>
-                          <td className="p-2">{fmt(row.xu)}</td>
-                          <td className="p-2">{fmt(row.xr)}</td>
-                          <td className="p-2">{fmt(row.Ea)}</td>
-                          <td className="p-2">{fmt(row.yl)}</td>
-                          <td className="p-2">{fmt(row.yu)}</td>
-                          <td className="p-2">{fmt(row.yr)}</td>
-                          <td className="p-2">{fmt(row.interval_length)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.xl)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.xu)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.xr)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.Ea)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.yl)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.yu)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.yr)}</td>
+                          <td className="p-2 whitespace-nowrap">{fmt(row.interval_length)}</td>
                         </tr>
                       ))}
                     </tbody>
