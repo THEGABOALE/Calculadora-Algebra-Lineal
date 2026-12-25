@@ -25,7 +25,7 @@ El CLI y la API no se conocen entre sí; cada uno traduce los resultados del
 motor a su formato (`utils/printMethods.py` para el CLI, `api/adapters/` para
 la API). La web nunca importa el motor: sólo llama a la API.
 
-Pruebas: 579 tests de Python (motor y API) en `tests/`. La web no tiene
+Pruebas: 580 tests de Python (motor y API) en `tests/`. La web no tiene
 pruebas propias; se valida con TypeScript, lint y build. El CI
 (`.github/workflows/ci.yml`) corre todo eso en cada PR y en cada push a
 `main`.

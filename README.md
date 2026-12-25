@@ -162,7 +162,7 @@ En Windows PowerShell:
 $env:PYTHONPATH="linear_algebra_calculator"; python -m unittest discover tests -v
 ```
 
-La suite (579 tests) cubre el motor matemático (`core/`) y los endpoints de
+La suite (580 tests) cubre el motor matemático (`core/`) y los endpoints de
 la API con `rest_framework.test.APIClient`, sin necesitar `manage.py test`
 ni una base de datos de prueba. Completá la validación del backend con:
 
