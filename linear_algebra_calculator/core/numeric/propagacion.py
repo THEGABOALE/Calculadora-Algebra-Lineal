@@ -14,10 +14,11 @@ coordenada sale con el factor π/180 por regla de la cadena:
 d/dx sin(πx/180) = (π/180)·cos(πx/180). Las funciones sin trigonométricas
 dan exactamente lo mismo en los dos modos.
 
-Sólo sin, cos y tan tienen conversión a grados. En "deg" se RECHAZAN las
-demás trigonométricas (sec, csc, cot) y las inversas (asin, ...): se
-evaluarían en radianes y el resultado se presentaría como si fuera en
-grados.
+sec, csc y cot también toman el argumento en grados, y las inversas (asin,
+acos, atan, asec, acsc, acot) devuelven el ángulo en grados: es la regla de
+parsear() desde el issue #34, la misma que usa la Secante. Antes de ese
+issue se rechazaban en "deg" porque se habrían evaluado en radianes; ahora
+se calculan en grados como las demás.
 
 EXACTITUD: x0 y Δx se leen como números exactos de sympy (0.1 -> 1/10,
 \\frac{\\pi}{4} -> π/4), f(x0), f(x0+Δx) y f'(x0) se construyen exactos y
@@ -116,23 +117,6 @@ def a_decimal(valor) -> Tuple[Decimal, bool]:
     return Decimal(str(aproximado)), False
 
 
-def _rechazar_trigonometricas_sin_grados(funcion) -> None:
-    from sympy import cos, sin, tan
-    from sympy.functions.elementary.trigonometric import (
-        InverseTrigonometricFunction,
-        TrigonometricFunction,
-    )
-
-    ajenas = sorted({type(t).__name__ for t in funcion.atoms(TrigonometricFunction)
-                     if t.func not in (sin, cos, tan)}
-                    | {type(t).__name__ for t in funcion.atoms(InverseTrigonometricFunction)})
-    if ajenas:
-        raise ValueError(
-            f"En grados sólo se admiten sin, cos y tan; {', '.join(ajenas)} se evaluaría "
-            "en radianes. Usá el modo radianes o reescribí la función con sin, cos y tan."
-        )
-
-
 def _rechazar_exponentes_enormes(funcion) -> None:
     from sympy import Pow
 
@@ -196,8 +180,6 @@ def propagar_error(
     if x is None:  # función constante: cualquier símbolo sirve para sustituir
         from sympy import Symbol
         x = Symbol("x", real=True)
-    if modo_angular == "deg":
-        _rechazar_trigonometricas_sin_grados(funcion)
     _rechazar_exponentes_enormes(funcion)
 
     f_x0 = funcion.subs(x, x0)
