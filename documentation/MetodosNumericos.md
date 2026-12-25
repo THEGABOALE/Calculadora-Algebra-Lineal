@@ -35,7 +35,7 @@ error_relativo(x_nuevo, x_viejo) -> float
 
 `^` se traduce a `**` antes de parsear (igual que antes): en sympy, como en Python, `^` es XOR, no potencia, y sin la traducción `x^2` parsearía silenciosamente distinto de `x**2`.
 
-Funciones soportadas: `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `sqrt`, `abs`, `pi`, `e`. Un nombre de función no reconocido (`sen(x)`, típico error al escribir en castellano) o una variable distinta de `x` levantan `ValueError` con el nombre problemático — sympy no lo hace por sí solo: una función desconocida parsea como "función indefinida" sin fallar, así que la validación está en `parsear()`, no delegada al parser.
+Funciones soportadas: `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `sqrt`, `abs`, `pi`, `e`. Además, como el texto se interpreta con sympy, se aceptan otras funciones que sympy conoce (`sec`, `csc`, `cot`, `asin`, `acos`, `atan`, `sinh`, …). Un nombre de función no reconocido (`sen(x)`, típico error al escribir en castellano) o una variable distinta de `x` levantan `ValueError` con el nombre problemático — sympy no lo hace por sí solo: una función desconocida parsea como "función indefinida" sin fallar, así que la validación está en `parsear()`, no delegada al parser.
 
 **Modo angular.** `modo_angular` (`"rad"` por defecto, o `"deg"`) fija la unidad de los argumentos de `sin`, `cos` y `tan`. Con `"deg"`, el parser construye `sin(pi*arg/180)` (y análogo para `cos`, `tan`) al leer cada llamada, sobre el árbol de sympy y no con reemplazos de texto:
 

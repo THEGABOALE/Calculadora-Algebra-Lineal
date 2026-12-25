@@ -2,9 +2,15 @@
 
 Calculadora didáctica de álgebra lineal: resuelve sistemas de ecuaciones
 (Gauss, Gauss-Jordan, Cramer), opera con vectores y matrices, calcula rango/
-singularidad/núcleo, descompone números en notación posicional, y busca
+singularidad/núcleo, descompone números en notación posicional, busca
 raíces por métodos numéricos (bisección, regla falsa, Newton-Raphson,
-secante). Cada método registra sus pasos, no sólo el resultado final.
+secante), calcula errores (absoluto y relativo, acumulado, propagación) y
+deriva e integra funciones de forma simbólica. Cada método registra sus
+pasos, no sólo el resultado final.
+
+Para retomar el proyecto, empezá por
+[`documentation/ESTADO.md`](documentation/ESTADO.md): qué hay en cada parte,
+qué falta y qué decisiones ya están tomadas.
 
 ## Arquitectura
 
@@ -125,7 +131,7 @@ En Windows PowerShell:
 $env:PYTHONPATH="linear_algebra_calculator"; python -m unittest discover tests -v
 ```
 
-La suite (341 tests) cubre el motor matemático (`core/`) y los endpoints de
+La suite (518 tests) cubre el motor matemático (`core/`) y los endpoints de
 la API con `rest_framework.test.APIClient`, sin necesitar `manage.py test`
 ni una base de datos de prueba. Completá la validación del backend con:
 
