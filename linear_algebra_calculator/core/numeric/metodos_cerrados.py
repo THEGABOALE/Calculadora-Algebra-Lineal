@@ -40,14 +40,17 @@ CRITERIOS = ("error_relativo", "intervalo")
 def verificar_intervalo(f_str: str, a: float, b: float) -> bool:
     """
     Verifica que f(a) · f(b) < 0 (cambio de signo en el intervalo).
+
+    Si la función no se puede interpretar o evaluar en a o en b, levanta ese
+    ValueError en vez de devolver False: antes se tragaba cualquier error y
+    una función mal escrita ("sen(x)") o fuera de su dominio (log(x) en -1)
+    se informaba como "El intervalo no es válido". False queda sólo para
+    cuando no hay cambio de signo.
     """
-    try:
-        f, _, _ = compilar(f_str)
-        fa = evaluar(f, a, f_str)
-        fb = evaluar(f, b, f_str)
-        return fa * fb < 0
-    except Exception:
-        return False
+    f, _, _ = compilar(f_str)
+    fa = evaluar(f, a, f_str)
+    fb = evaluar(f, b, f_str)
+    return fa * fb < 0
 
 
 def _validar(f_str: str, a: float, b: float, tolerancia: float, criterio: str) -> None:
@@ -99,9 +102,27 @@ def _resultado(
     tolerancia: float,
     estimacion: Optional[Dict[str, Any]],
     advertencia: Optional[str] = None,
+    raiz_exacta: bool = False,
 ) -> Dict:
+    if raiz_exacta:
+        criterio_paro = "f(x_r) = 0 (raíz exacta)"
+        conclusion_latex = (
+            rf"\text{{{metodo} encontró la raíz exacta en la iteración }} {i}"
+            rf"\text{{: }} f(x_r) = 0 \text{{ en }} x_r = {xr:.6f}."
+        )
+    else:
+        criterio_paro = (
+            "longitud_intervalo < tolerancia"
+            if criterio == "intervalo"
+            else "error_relativo < tolerancia"
+        )
+        conclusion_latex = (
+            rf"\text{{{metodo} converge en }} {i} \text{{ iteraciones. }}"
+            rf"\text{{La raíz aproximada es }} x_r = {xr:.6f}."
+        )
     resultado = {
         "raiz": xr,
+        "raiz_exacta": raiz_exacta,
         "iteraciones": i,
         "historial": historial,
         "error_final": error_actual,
@@ -113,15 +134,8 @@ def _resultado(
         "conclusion": {
             "raiz": xr,
             "iteraciones": i,
-            "criterio_paro": (
-                "longitud_intervalo < tolerancia"
-                if criterio == "intervalo"
-                else "error_relativo < tolerancia"
-            ),
-            "latex": (
-                rf"\text{{{metodo} converge en }} {i} \text{{ iteraciones. }}"
-                rf"\text{{La raíz aproximada es }} x_r = {xr:.6f}."
-            ),
+            "criterio_paro": criterio_paro,
+            "latex": conclusion_latex,
         },
     }
     if estimacion is not None:
@@ -195,6 +209,14 @@ def metodo_biseccion(
             }
         )
         detalles.append(_detalle_iteracion(i, a, b, xr, fxr, error_actual))
+
+        # f(x_r) = 0: x_r es la raíz. Seguir iterando la perdería: con
+        # f(a)·f(x_r) = 0 el intervalo se corre siempre hacia b.
+        if fxr == 0:
+            return _resultado(
+                "Bisección", xr, i, historial, error_actual, a, b, detalles,
+                expr, criterio, tolerancia, estimacion, raiz_exacta=True,
+            )
 
         if _corta(criterio, error_actual, longitud, tolerancia, i):
             return _resultado(
@@ -274,6 +296,14 @@ def metodo_regla_falsa(
                 + ([rf"E_a = {error_actual:.6f}\%"] if error_actual != float("inf") else []),
             }
         )
+
+        # f(x_r) = 0: x_r es la raíz. Si se siguiera, a = x_r con f(a) = 0:
+        # con el criterio de intervalo itera hasta max_iter.
+        if fxr == 0:
+            return _resultado(
+                "Regla Falsa", xr, i, historial, error_actual, a, b, detalles,
+                expr, criterio, tolerancia, estimacion, raiz_exacta=True,
+            )
 
         if _corta(criterio, error_actual, longitud, tolerancia, i):
             return _resultado(
