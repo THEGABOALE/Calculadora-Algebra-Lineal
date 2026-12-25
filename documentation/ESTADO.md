@@ -25,10 +25,16 @@ El CLI y la API no se conocen entre sí; cada uno traduce los resultados del
 motor a su formato (`utils/printMethods.py` para el CLI, `api/adapters/` para
 la API). La web nunca importa el motor: sólo llama a la API.
 
-Pruebas: 518 tests de Python (motor y API) en `tests/`. La web no tiene
+Pruebas: 579 tests de Python (motor y API) en `tests/`. La web no tiene
 pruebas propias; se valida con TypeScript, lint y build. El CI
 (`.github/workflows/ci.yml`) corre todo eso en cada PR y en cada push a
 `main`.
+
+Para arrancar la API y correr las pruebas hace falta la configuración de
+desarrollo: copiar `linear_algebra_calculator/.env.example` a `.env` en la
+misma carpeta. Sin ella la API no arranca, porque `DEBUG` está apagado por
+defecto y pide `DJANGO_SECRET_KEY`. Las variables están en el
+[README](../README.md#configuración).
 
 ## Qué hay en cada parte
 
@@ -72,9 +78,12 @@ La lista completa de rutas está en [`AppWeb.md`](AppWeb.md).
   expresiones incompletas en lugar de completarlas en silencio, está en
   [`CalculoSimbolico.md`](CalculoSimbolico.md) y
   [`MetodosNumericos.md`](MetodosNumericos.md). Exponentes y factoriales
-  numéricos mayores que 1000 se rechazan antes de calcular.
-- **Modo grados.** Lo ofrecen la secante y la propagación de error. Qué
-  funciones se convierten y cómo está en
+  numéricos mayores que 1000 se rechazan antes de calcular. Una letra pegada
+  a un paréntesis es una multiplicación (`x(x-1)`, `2x(x+1)`, `\pi(x+1)`),
+  salvo `f`, `g` y `h`, que se leen como nombres de función.
+- **Modo grados.** Lo ofrecen la secante y la propagación de error, con la
+  misma regla: las trigonométricas toman el argumento en grados y las
+  inversas devuelven el ángulo en grados. Detalle en
   [`MetodosNumericos.md`](MetodosNumericos.md) (sección 2, "Modo angular").
 - **Formato de respuesta de la API.** No es uniforme, porque se respetó lo que
   ya leía la web: la mayoría devuelve `{input, steps, result}`; derivadas e
@@ -98,17 +107,26 @@ La lista completa de rutas está en [`AppWeb.md`](AppWeb.md).
 
 ## Qué falta para publicarla en internet
 
-Hoy sólo corre en una computadora de desarrollo:
+Ya está lista la configuración
+([#33](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/33),
+primera parte):
 
-- `linear_algebra_calculator/linear_algebra_calculator/settings.py` trae la
-  `SECRET_KEY` escrita en el código, `DEBUG = True` y `ALLOWED_HOSTS` vacío.
-  Con `DEBUG = True` Django muestra páginas de error con detalles internos.
-- CORS sólo permite `http://localhost:5173`.
-- No hay servidor de producción (gunicorn o similar) ni configuración de
+- `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` y los orígenes de CORS salen de
+  variables de entorno. `DEBUG` está apagado por defecto y, sin clave, la
+  API no arranca fuera de desarrollo. La clave que estaba escrita en
+  `settings.py` quedó en el historial del repositorio público: no sirve para
+  producción.
+- No hay ruta `admin/`.
+- `db.sqlite3` ya no está en el repositorio.
+
+Falta, y nada de esto se hizo todavía:
+
+- Un servidor de producción (gunicorn o similar) y la configuración de
   archivos estáticos.
-- La ruta `admin/` de Django está activa.
-- `db.sqlite3` no tiene que estar en el repositorio
-  ([#37](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/37)).
+- Las opciones de HTTPS: `python manage.py check --deploy` sigue avisando
+  por `SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE` y
+  `CSRF_COOKIE_SECURE`.
+- Documentar cómo publicar la API y la web, y publicarlas.
 - La web apunta a `http://localhost:8000` salvo que se defina
   `VITE_API_BASE`.
 - La clave de Desmos de la graficadora está escrita en el código. Es la clave
@@ -126,24 +144,15 @@ agrupados en dos milestones:
 - [Pulido](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/milestone/2):
   mejoras que no bloquean la publicación.
 
-Al escribir esta página eran:
+Al actualizar esta página (diciembre de 2026) eran:
 
 **Publicar en internet**
 
-- [#34](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/34) Motor: aplicar el modo grados de la Secante también a sec, csc, cot y funciones inversas (crítica)
-- [#35](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/35) API: rechazar funciones incompletas en los métodos de búsqueda de raíces (crítica)
-- [#33](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/33) Infraestructura: preparar la configuración para producción y publicar la calculadora (alta)
-- [#36](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/36) Web: avisar qué celda está vacía o mal escrita y por qué falla un cálculo (alta)
+- [#33](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/33) Infraestructura: preparar la configuración para producción y publicar la calculadora (alta). La configuración ya está; falta lo de la sección anterior.
 - [#18](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/18) Web: leer la clave de Desmos desde una variable de entorno (media)
-- [#20](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/20) API: responder con un mensaje claro ante matrices vacías y números enormes o no válidos (media)
-- [#37](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/37) Infraestructura: sacar db.sqlite3 del repositorio (media)
 
 **Pulido**
 
-- [#13](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/13) Web: al cambiar de pestaña en Métodos Numéricos, mostrar una operación de esa pestaña (media)
-- [#17](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/17) Web: mostrar los valores pequeños de las tablas de raíces sin redondearlos a cero (media)
-- [#38](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/38) Web: que las pestañas se lean bien en el celular (media)
-- [#39](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/39) Web: que los lectores de pantalla puedan usar las celdas y el idioma correcto (media)
 - [#15](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/15) CLI: aceptar notación científica y explicar por qué se rechaza un valor (baja)
 - [#21](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/21) Motor: mostrar fracciones exactas en los pasos cuando la entrada es racional (baja)
 - [#22](https://github.com/THEGABOALE/Calculadora-Algebra-Lineal/issues/22) Infraestructura: limpiar ramas y worktrees antiguos (baja)
