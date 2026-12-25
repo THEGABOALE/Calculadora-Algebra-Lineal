@@ -70,13 +70,15 @@ Con `criterio="intervalo"` el resultado incluye además `estimacion_iteraciones`
 
 Los métodos abiertos (Newton-Raphson, Secante) sólo soportan error relativo — no hay intervalo del que calcular una longitud.
 
+**Raíz exacta (métodos cerrados).** Con cualquiera de los dos criterios, si `f(xr)` es exactamente `0` el método se detiene en esa iteración y devuelve ese `xr`: la fila queda en el `historial`, no hay `advertencia` y `raiz_exacta` es `True` (`False` en los demás casos). La `conclusion` lo dice: `criterio_paro = "f(x_r) = 0 (raíz exacta)"` y el LaTeX "encontró la raíz exacta en la iteración n", no "converge". Si pasa en la primera iteración, `error_final` es infinito (no hay aproximación anterior): la API lo envía como `null` y la CLI lo muestra como `---`. Antes el método seguía: con `f(a)·f(xr) = 0` el intervalo se corría siempre hacia `b`, y bisección de `x² − x − 2` en `[1, 3]` devolvía 3 (donde `f = 4`) aunque el primer punto medio fuera la raíz 2; regla falsa iteraba hasta `max_iter`.
+
 **El default cambia según quién llama.** `core/` por defecto usa `"error_relativo"` (para no alterar el significado de `tolerancia` en llamadas que ya existían antes de que `criterio` existiera). La API (`api/adapters/numerico.py`) fuerza `criterio="intervalo"` **siempre** para bisección y regla falsa, sin exponer el parámetro en el serializer — porque el encabezado de columna que muestra el frontend dice literalmente "xu-xi < E", y mostrar un criterio distinto del que efectivamente se usó sería mentir en la tabla. El CLI, en cambio, deja el default de `core/` (`error_relativo`) salvo que el usuario pida explícitamente el otro. No hay forma de pedirle a la API el criterio de error relativo para los métodos cerrados hoy.
 
 ---
 
 ## 4. Métodos cerrados
 
-Ambos exigen `f(a)·f(b) < 0` antes de empezar (además de `a < b` y `tolerancia > 0`); si no se cumple, lanzan `ValueError`. **Esta validación vive en el motor**, no en quien lo llama: `verificar_intervalo(f_str, a, b)` es pública y la usan tanto `metodo_biseccion` como `metodo_regla_falsa` internamente.
+Ambos exigen `f(a)·f(b) < 0` antes de empezar (además de `a < b` y `tolerancia > 0`); si no se cumple, lanzan `ValueError("El intervalo no es válido: ...")`. **Esta validación vive en el motor**, no en quien lo llama: `verificar_intervalo(f_str, a, b)` es pública y la usan tanto `metodo_biseccion` como `metodo_regla_falsa` internamente. Devuelve `False` sólo cuando no hay cambio de signo: si la función no se puede interpretar (`sen(x)`, `x**`) o evaluar en `a` o `b` (`log(x)` en −1, `1/x` en 0), levanta ese `ValueError`, que es el que ven la API y la CLI. Antes lo tragaba y todo se informaba como "El intervalo no es válido".
 
 ```py
 metodo_biseccion(f_str, a, b, tolerancia, criterio="error_relativo", max_iter=100) -> Dict
@@ -126,6 +128,8 @@ La entrada/salida por consola vive en `cli/numeric_io.py`: `solicitar_datos_meto
 `cli/numerical_methods_runners.py` expone `run_biseccion`, `run_regla_falsa`, `run_newton_raphson`, `run_secante`, que llaman a esas funciones de I/O y al motor de `core/numeric/`.
 
 Newton-Raphson ya no pide la derivada como paso obligatorio (se deriva sola); sigue ofreciendo la opción de escribirla a mano.
+
+En bisección y regla falsa la función se revisa al escribirla: si no se puede interpretar, se muestra el motivo y se vuelve a pedir. Si no se puede evaluar en un extremo, se muestra ese error y se vuelve a pedir el intervalo. Con raíz exacta, el resultado y la interpretación dicen "raíz exacta" y el error relativo de la primera iteración se muestra como `---`.
 
 Menú de tres niveles bajo `[8] Métodos Numéricos ▸` en `cli/startup.py`:
 
