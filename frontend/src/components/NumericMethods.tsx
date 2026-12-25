@@ -34,6 +34,19 @@ export function NumericMethods({ onBack }: NumericMethodsProps) {
     { id: 'secante', label: 'Método de Secante', icon: CalcIcon, description: 'Método de la secante' },
   ];
   const [topTab, setTopTab] = React.useState<string>('calculo_errores');
+  // Al cambiar de pestaña se elige la primera operación de esa pestaña: antes
+  // seguía elegida la de la pestaña anterior y su formulario quedaba a la
+  // vista debajo de un selector sin nada marcado (issue #13).
+  const operacionesPorPestana: Record<string, { id: string }[]> = {
+    calculo_errores: errorOperations,
+    metodos_cerrados: closedOperations,
+    metodos_abiertos: openOperations,
+  };
+  const cambiarPestana = (pestana: string) => {
+    setTopTab(pestana);
+    const primera = operacionesPorPestana[pestana]?.[0];
+    if (primera) setSelectedOp(primera.id);
+  };
   return (
     <div className="min-h-screen relative overflow-hidden p-4 md:p-8">
       <div className="absolute inset-0 opacity-5" style={{
@@ -63,15 +76,15 @@ export function NumericMethods({ onBack }: NumericMethodsProps) {
               <div className="text-sm font-semibold text-blue-200 mb-4">Calculadora de Métodos Numéricos</div>
 
               <div className="mb-4">
-                <Tabs value={topTab} onValueChange={(v) => setTopTab(v)} className="w-full">
-                  <TabsList className="grid w-full mx-auto grid-cols-3 backdrop-blur-xl bg-white/5 border border-white/10 h-12 text-white">
-                      <TabsTrigger value="calculo_errores" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 text-base">
+                <Tabs value={topTab} onValueChange={cambiarPestana} className="w-full">
+                  <TabsList className="grid w-full mx-auto grid-cols-3 backdrop-blur-xl bg-white/5 border border-white/10 h-auto min-h-12 text-white">
+                      <TabsTrigger value="calculo_errores" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 h-auto min-h-10 whitespace-normal text-center leading-tight text-sm sm:text-base">
                         Cálculo de errores
                       </TabsTrigger>
-                      <TabsTrigger value="metodos_cerrados" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 text-base">
+                      <TabsTrigger value="metodos_cerrados" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 h-auto min-h-10 whitespace-normal text-center leading-tight text-sm sm:text-base">
                         Métodos Cerrados
                       </TabsTrigger>
-                      <TabsTrigger value="metodos_abiertos" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 text-base">
+                      <TabsTrigger value="metodos_abiertos" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 h-auto min-h-10 whitespace-normal text-center leading-tight text-sm sm:text-base">
                         Métodos Abiertos
                       </TabsTrigger>
                     </TabsList>
