@@ -9,6 +9,31 @@ import { DigitalKeyboard } from './DigitalKeyboard';
 import { OperationSelector } from './OperationSelector';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import parseCellInput from '../utils/parseInput';
+import mensajeDeError from '../utils/mensajeDeError';
+
+// Avisos de celdas inválidas que dicen cuál es y por qué ("Matriz A, fila 2,
+// columna 1: La celda está vacía."), en vez de "Hay entradas inválidas".
+function masCeldas(errores: Record<string, string>): string {
+  const resto = Object.keys(errores).length - 1;
+  if (resto <= 0) return '';
+  return resto === 1 ? ' (y 1 celda más)' : ` (y ${resto} celdas más)`;
+}
+
+function describirCeldas(nombre: string, errores: Record<string, string>): string {
+  const [clave, mensaje] = Object.entries(errores)[0];
+  const [fila, columna] = clave.split('-').map(Number);
+  return `${nombre}, fila ${fila + 1}, columna ${columna + 1}: ${mensaje}${masCeldas(errores)}`;
+}
+
+function describirComponentes(nombre: string, errores: Record<string, string>): string {
+  const [clave, mensaje] = Object.entries(errores)[0];
+  return `${nombre}, componente ${Number(clave) + 1}: ${mensaje}${masCeldas(errores)}`;
+}
+
+function describirVariasMatrices(errores: Record<string, string>[]): string {
+  const indice = errores.findIndex((e) => Object.keys(e).length > 0);
+  return describirCeldas(`Matriz ${indice + 1}`, errores[indice]);
+}
 import { matrixOperate, matrixDeterminant, matrixReduce, matrixProperties, vectorOperate, vectorCombination } from '../api/client';
 import MatricesSection from './calculous_sections/MatricesSection';
 import SystemEquationSection from './calculous_sections/SystemEquationSection';
@@ -261,7 +286,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
       const copy = prev.length ? prev.map((p) => ({ ...p })) : Array(manyCount).fill({}).map(() => ({}));
       const key = `${row}-${col}`;
       if (!parsed.valid) {
-        copy[idx] = { ...(copy[idx] || {}), [key]: parsed.error || 'Invalid' };
+        copy[idx] = { ...(copy[idx] || {}), [key]: parsed.error || 'Valor inválido.' };
       } else {
         if (!copy[idx]) copy[idx] = {};
         const c = { ...copy[idx] };
@@ -313,7 +338,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
             const parsed = parseCellInput(String(cell));
             const key = `${i}-${j}`;
             if (!parsed.valid) {
-              errors[key] = parsed.error || 'Invalid';
+              errors[key] = parsed.error || 'Valor inválido.';
               r.push(NaN);
             } else r.push(parsed.value ?? NaN);
           });
@@ -329,7 +354,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const parsed = parseCellInput(String(cell));
           const key = String(i);
           if (!parsed.valid) {
-            errors[key] = parsed.error || 'Invalid';
+            errors[key] = parsed.error || 'Valor inválido.';
             out.push(NaN);
           } else out.push(parsed.value ?? NaN);
         });
@@ -341,7 +366,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const { A, errors } = parseMatrix(matrixA);
           if (Object.keys(errors).length) {
             setMatrixErrorsA(errors);
-            setSubmitError('Hay entradas inválidas en la matriz A.');
+            setSubmitError(describirCeldas('Matriz A', errors));
             setLoading(false);
             return;
           }
@@ -358,7 +383,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const { A, errors } = parseMatrix(matrixA);
           if (Object.keys(errors).length) {
             setMatrixErrorsA(errors);
-            setSubmitError('Hay entradas inválidas en la matriz A.');
+            setSubmitError(describirCeldas('Matriz A', errors));
             setLoading(false);
             return;
           }
@@ -382,7 +407,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           });
           if (anyErr) {
             setManyMatricesErrors(allErrors);
-            setSubmitError('Hay entradas inválidas en una o más matrices.');
+            setSubmitError(describirVariasMatrices(allErrors));
             setLoading(false);
             return;
           }
@@ -399,7 +424,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
         let payload: any = { operation: mapMatrixOperation(operation) };
         if (Object.keys(errA).length) {
           setMatrixErrorsA(errA);
-          setSubmitError('Hay entradas inválidas en la matriz A.');
+          setSubmitError(describirCeldas('Matriz A', errA));
           setLoading(false);
           return;
         }
@@ -408,8 +433,8 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
         if (operation === 'scalar_mult') {
           const parsedScalar = parseCellInput(scalarInput);
           if (!parsedScalar.valid) {
-            setScalarError(parsedScalar.error || 'Invalid scalar');
-            setSubmitError('Escalar inválido');
+            setScalarError(parsedScalar.error || 'Escalar inválido');
+            setSubmitError(`Escalar k: ${parsedScalar.error}`);
             setLoading(false);
             return;
           }
@@ -420,7 +445,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const { A: B, errors: errB } = parseMatrix(matrixB);
           if (Object.keys(errB).length) {
             setMatrixErrorsB(errB);
-            setSubmitError('Hay entradas inválidas en la matriz B.');
+            setSubmitError(describirCeldas('Matriz B', errB));
             setLoading(false);
             return;
           }
@@ -439,7 +464,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
         const { A, errors } = parseMatrix(matrixA);
         if (Object.keys(errors).length) {
           setMatrixErrorsA(errors);
-          setSubmitError('Hay entradas inválidas en la matriz A.');
+          setSubmitError(describirCeldas('Matriz A', errors));
           setLoading(false);
           return;
         }
@@ -456,13 +481,13 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
         const { out: b, errors: errb } = parseVector(vectorB);
         if (Object.keys(errA).length) {
           setMatrixErrorsA(errA);
-          setSubmitError('Hay entradas inválidas en la matriz A.');
+          setSubmitError(describirCeldas('Matriz A', errA));
           setLoading(false);
           return;
         }
         if (Object.keys(errb).length) {
           setVectorErrorsB(errb);
-          setSubmitError('Hay entradas inválidas en el vector B.');
+          setSubmitError(describirComponentes('Vector B', errb));
           setLoading(false);
           return;
         }
@@ -483,13 +508,13 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const { out: b, errors: errb } = parseVector(vectorB);
           if (Object.keys(errA).length) {
             setMatrixErrorsA(errA);
-            setSubmitError('Hay entradas inválidas en la matriz A.');
+            setSubmitError(describirCeldas('Matriz A', errA));
             setLoading(false);
             return;
           }
           if (Object.keys(errb).length) {
             setVectorErrorsB(errb);
-            setSubmitError('Hay entradas inválidas en el vector B.');
+            setSubmitError(describirComponentes('Vector B', errb));
             setLoading(false);
             return;
           }
@@ -505,13 +530,13 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
         const { out: v, errors: errV } = parseVector(vectorB);
         if (Object.keys(errU).length) {
           setVectorErrorsA(errU);
-          setSubmitError('Hay entradas inválidas en el vector A.');
+          setSubmitError(describirComponentes('Vector A', errU));
           setLoading(false);
           return;
         }
         if (needsTwoInputs && Object.keys(errV).length) {
           setVectorErrorsB(errV);
-          setSubmitError('Hay entradas inválidas en el vector B.');
+          setSubmitError(describirComponentes('Vector B', errV));
           setLoading(false);
           return;
         }
@@ -532,7 +557,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const parsedScalar = parseCellInput(scalarInput);
           if (!parsedScalar.valid) {
             setScalarError(parsedScalar.error || 'Escalar inválido');
-            setSubmitError('Escalar inválido');
+            setSubmitError(`Escalar c: ${parsedScalar.error}`);
             setLoading(false);
             return;
           }
@@ -544,13 +569,13 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const parsedD = parseCellInput(scalarInput2);
           if (!parsedC.valid) {
             setScalarError(parsedC.error || 'Escalar c inválido');
-            setSubmitError('Escalar c inválido');
+            setSubmitError(`Escalar c: ${parsedC.error}`);
             setLoading(false);
             return;
           }
           if (!parsedD.valid) {
             setScalarError2(parsedD.error || 'Escalar d inválido');
-            setSubmitError('Escalar d inválido');
+            setSubmitError(`Escalar d: ${parsedD.error}`);
             setLoading(false);
             return;
           }
@@ -560,7 +585,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const { out: w, errors: errW } = parseVector(vectorC);
           if (Object.keys(errW).length) {
             setVectorErrorsC(errW);
-            setSubmitError('Hay entradas inválidas en el vector C.');
+            setSubmitError(describirComponentes('Vector C', errW));
             setLoading(false);
             return;
           }
@@ -569,13 +594,13 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
           const parsedD = parseCellInput(scalarInput2);
           if (!parsedC.valid) {
             setScalarError(parsedC.error || 'Escalar c inválido');
-            setSubmitError('Escalar c inválido');
+            setSubmitError(`Escalar c: ${parsedC.error}`);
             setLoading(false);
             return;
           }
           if (!parsedD.valid) {
             setScalarError2(parsedD.error || 'Escalar d inválido');
-            setSubmitError('Escalar d inválido');
+            setSubmitError(`Escalar d: ${parsedD.error}`);
             setLoading(false);
             return;
           }
@@ -597,7 +622,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
       }
     } catch (e: any) {
       console.error(e);
-      setSubmitError(e?.message || 'Error en la petición');
+      setSubmitError(mensajeDeError(e));
       setLoading(false);
     }
   };
@@ -1068,10 +1093,10 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
             className="w-full"
           > 
 
-            <TabsList className="grid w-full mx-auto grid-cols-5 backdrop-blur-xl bg-white/5 border border-white/10 h-14 text-white">
+            <TabsList className="grid w-full mx-auto grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 backdrop-blur-xl bg-white/5 border border-white/10 h-auto min-h-14 text-white">
               <TabsTrigger 
                 value="general" 
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 text-base"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 h-auto min-h-11 whitespace-normal text-center leading-tight text-sm sm:text-base"
               >
                 <LineChart className="w-5 h-5 mr-2" />
                 Calculadora General
@@ -1079,7 +1104,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
 
               <TabsTrigger 
                 value="matrix" 
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 text-base"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 h-auto min-h-11 whitespace-normal text-center leading-tight text-sm sm:text-base"
               >
                 <Grid3x3Icon className="w-5 h-5 mr-2" />
                 Matrices
@@ -1087,7 +1112,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
 
               <TabsTrigger 
                 value="reduce" 
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 text-base"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 h-auto min-h-11 whitespace-normal text-center leading-tight text-sm sm:text-base"
               >
                 <Triangle className="w-5 h-5 mr-2" />
                 Sistema de Ecuaciones
@@ -1095,7 +1120,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
 
               <TabsTrigger 
                 value="determinant" 
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 text-base"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 h-auto min-h-11 whitespace-normal text-center leading-tight text-sm sm:text-base"
               >
                 <Triangle className="w-5 h-5 mr-2" />
                 Determinantes
@@ -1103,7 +1128,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
 
               <TabsTrigger 
                 value="vector" 
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 text-base"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 h-auto min-h-11 whitespace-normal text-center leading-tight text-sm sm:text-base"
               >
                 <Triangle className="w-5 h-5 mr-2" />
                 Vectores
@@ -1145,7 +1170,7 @@ export function AlgebraicMethods({ onBack }: CalculatorProps) {
                 </div>
                 <div className="backdrop-blur-lg bg-white/5 border border-white/10 rounded-xl p-6 min-h-32 flex items-center justify-center">
                   <div className="w-full">
-                    {submitError && <p className="text-red-400 mb-2">{submitError}</p>}
+                    {submitError && <p role="alert" className="text-red-400 mb-2 whitespace-pre-line">{submitError}</p>}
                     <p className="text-purple-300/50 text-center mb-3">
                       {selectedOperation ? `Operación seleccionada: ${selectedOperation.description}` : 'Selecciona una operación y presiona calcular'}
                     </p>

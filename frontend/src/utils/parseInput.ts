@@ -25,7 +25,7 @@ function stripSpaces(s: string) {
 // Parse a part that cannot be an expression with + or * etc.
 function parsePart(s: string): ParseResult {
   const raw = s.trim();
-  if (raw === '') return { valid: false, error: 'Empty' };
+  if (raw === '') return { valid: false, error: 'Falta un número.' };
 
   // allow leading unary -
   let neg = false;
@@ -54,8 +54,8 @@ function parsePart(s: string): ParseResult {
   if (sqrtMatch) {
     const inner = sqrtMatch[1];
     const innerParsed = parsePart(inner);
-    if (!innerParsed.valid) return { valid: false, error: 'Invalid sqrt argument' };
-    if (innerParsed.value! < 0) return { valid: false, error: 'Sqrt of negative' };
+    if (!innerParsed.valid) return { valid: false, error: 'Lo que va dentro de la raíz no es un número válido.' };
+    if (innerParsed.value! < 0) return { valid: false, error: 'No existe la raíz cuadrada de un número negativo.' };
     const num = Math.sqrt(innerParsed.value!);
     return { valid: true, value: neg ? -num : num, normalized: (neg ? '-' : '') + `sqrt(${innerParsed.normalized})` };
   }
@@ -68,8 +68,8 @@ function parsePart(s: string): ParseResult {
     // disallow nested full expressions; parse parts
     const pa = parsePart(a);
     const pb = parsePart(b);
-    if (!pa.valid || !pb.valid) return { valid: false, error: 'Invalid fraction parts' };
-    if (pb.value === 0) return { valid: false, error: 'Division by zero' };
+    if (!pa.valid || !pb.valid) return { valid: false, error: 'La fracción tiene que ser un número sobre otro, por ejemplo 3/4.' };
+    if (pb.value === 0) return { valid: false, error: 'El denominador no puede ser 0.' };
     const num = pa.value! / pb.value!;
     return { valid: true, value: neg ? -num : num, normalized: (neg ? '-' : '') + `${pa.normalized}/${pb.normalized}` };
   }
@@ -81,18 +81,19 @@ function parsePart(s: string): ParseResult {
     const exp = powMatch[2];
     const pb = parsePart(base);
     const pe = parsePart(exp);
-    if (!pb.valid || !pe.valid) return { valid: false, error: 'Invalid power parts' };
+    if (!pb.valid || !pe.valid) return { valid: false, error: 'La potencia tiene que ser un número elevado a otro, por ejemplo 2^3.' };
     const num = Math.pow(pb.value!, pe.value!);
     return { valid: true, value: neg ? -num : num, normalized: (neg ? '-' : '') + `${pb.normalized}^${pe.normalized}` };
   }
 
-  return { valid: false, error: 'Unsupported token or contains operators' };
+  return { valid: false, error: 'No es un número válido. Se aceptan números, fracciones (3/4), pi, raíces (sqrt(2)) y potencias (2^3).' };
 }
 
 export function parseCellInput(rawInput: string): ParseResult {
-  if (rawInput == null) return { valid: false, error: 'No input' };
+  if (rawInput == null) return { valid: false, error: 'La celda está vacía.' };
   const s = String(rawInput).trim();
-  if (s === '') return { valid: true, value: 0, normalized: '0' };
+  // Una celda vacía no vale 0: se marca y no se envía nada.
+  if (s === '') return { valid: false, error: 'La celda está vacía.' };
 
   // Quick rejection: disallow letters except pi/sqrt
   const allowedWords = ['pi', 'π', 'sqrt', '√'];
@@ -106,12 +107,12 @@ export function parseCellInput(rawInput: string): ParseResult {
 
   // disallow implicit multiplication like 2pi or pi2 or )(
   if (/\d+(pi|π)|(?:pi|π)\d+/.test(s.replace(/\s+/g, ''))) {
-    return { valid: false, error: 'Implicit multiplication like "2pi" is not allowed; use a single token like "pi" or a numeric value' };
+    return { valid: false, error: 'Escribí un solo valor por celda: "2pi" no se acepta; usá "pi" o un número.' };
   }
 
   // only allow a single top-level part: no plus/minus/operators in the middle (except fraction and power which are handled)
   if (/[+*]/.test(s)) {
-    return { valid: false, error: 'Operators like + or * are not allowed inside a cell' };
+    return { valid: false, error: 'No se pueden usar + ni * dentro de una celda: escribí un solo valor.' };
   }
 
   // use parsePart to accept the allowed patterns
